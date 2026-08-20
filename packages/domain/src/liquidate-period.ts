@@ -111,7 +111,13 @@ export function liquidarPeriodo(input: LiquidarPeriodoInput): ResultadoLiquidaci
 
   for (const marcas of jornadasOrdenadas) {
     const tasa = obtenerTasaVigente(marcas.fecha, tasas);
-    const { clasificacion, tramos } = liquidarJornada(marcas, tasa, festivos, utcOffsetMinutos);
+    const { clasificacion, tramos } = liquidarJornada(
+      marcas,
+      tasa,
+      festivos,
+      utcOffsetMinutos,
+      politica.descuentoAlmuerzo
+    );
 
     if (esDiaDominicalOFestivo(clasificacion)) {
       let minutosDelDia = 0;

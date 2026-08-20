@@ -15,9 +15,10 @@ export function liquidarJornada(
   marcas: MarcasJornada,
   tasa: TasaLaboral,
   festivos: Festivo[],
-  utcOffsetMinutos: number
+  utcOffsetMinutos: number,
+  descuentoAlmuerzo: boolean = true
 ): JornadaClasificada {
-  const intervalos = intervalosTrabajados(marcas);
+  const intervalos = intervalosTrabajados(marcas, descuentoAlmuerzo);
   const duracionTotal = intervalos.reduce(
     (acc, [ini, fin]) => acc + (fin.getTime() - ini.getTime()) / 60000,
     0
@@ -48,23 +49,28 @@ function parsearMarca(iso: string, fecha: string): Date {
   return instante;
 }
 
-function intervalosTrabajados(marcas: MarcasJornada): [Date, Date][] {
+function intervalosTrabajados(
+  marcas: MarcasJornada,
+  descuentoAlmuerzo: boolean = true
+): [Date, Date][] {
   const ingreso = parsearMarca(marcas.ingreso, marcas.fecha);
   const salida = parsearMarca(marcas.salida, marcas.fecha);
-  const conAlmuerzo = Boolean(marcas.salidaAlmuerzo && marcas.regresoAlmuerzo);
   const salidaAlmuerzo = marcas.salidaAlmuerzo
     ? parsearMarca(marcas.salidaAlmuerzo, marcas.fecha)
     : null;
   const regresoAlmuerzo = marcas.regresoAlmuerzo
     ? parsearMarca(marcas.regresoAlmuerzo, marcas.fecha)
     : null;
+  const almuerzoCompleto = salidaAlmuerzo !== null && regresoAlmuerzo !== null;
 
   // Las marcas presentes deben ser monótonas no decrecientes en su orden
   // lógico. Sin esto, un almuerzo invertido puede sumar una duración total
   // válida mientras algún intervalo individual es negativo, y el partidor de
-  // bandas terminaría pagando una duración distinta a la validada.
+  // bandas terminaría pagando una duración distinta a la validada. El chequeo
+  // depende de qué marcas hay, no de la política: unas marcas incoherentes
+  // son datos malos aunque no se descuente el almuerzo.
   const secuencia: Date[] =
-    conAlmuerzo && salidaAlmuerzo && regresoAlmuerzo
+    almuerzoCompleto && salidaAlmuerzo && regresoAlmuerzo
       ? [ingreso, salidaAlmuerzo, regresoAlmuerzo, salida]
       : [ingreso, salida];
   for (let i = 0; i < secuencia.length - 1; i++) {
@@ -73,7 +79,9 @@ function intervalosTrabajados(marcas: MarcasJornada): [Date, Date][] {
     }
   }
 
-  if (conAlmuerzo && salidaAlmuerzo && regresoAlmuerzo) {
+  // Si la política no descuenta el almuerzo, la jornada va entera de ingreso
+  // a salida aunque el almuerzo esté marcado.
+  if (descuentoAlmuerzo && almuerzoCompleto && salidaAlmuerzo && regresoAlmuerzo) {
     return [
       [ingreso, salidaAlmuerzo],
       [regresoAlmuerzo, salida],

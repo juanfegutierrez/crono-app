@@ -65,6 +65,25 @@ describe('liquidarJornada', () => {
     ).toThrow();
   });
 
+  it('con descuentoAlmuerzo=false no se descuenta el almuerzo aunque esté marcado', () => {
+    const tasa = obtenerTasaVigente('2026-06-16');
+    const resultado = liquidarJornada(
+      {
+        fecha: '2026-06-16',
+        ingreso: '2026-06-16T07:00:00-05:00',
+        salidaAlmuerzo: '2026-06-16T12:00:00-05:00',
+        regresoAlmuerzo: '2026-06-16T13:00:00-05:00',
+        salida: '2026-06-16T16:00:00-05:00',
+      },
+      tasa,
+      FESTIVOS_COLOMBIA_2026,
+      OFFSET_COLOMBIA,
+      false
+    );
+    const totalMinutos = resultado.tramos.reduce((acc, t) => acc + duracionMinutos(t), 0);
+    expect(totalMinutos).toBe(9 * 60); // 07:00 -> 16:00 completo, con el almuerzo dentro
+  });
+
   it('rechaza una marca de tiempo que no se puede parsear', () => {
     const tasa = obtenerTasaVigente('2026-06-15');
     expect(() =>
