@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { liquidarPeriodo } from '../src/liquidate-period';
 import { FESTIVOS_COLOMBIA_2026, type Festivo } from '../src/holidays';
-import type { MarcasJornada, PoliticaLaboral } from '../src/types';
+import type { MarcasJornada, PoliticaLaboral, TasaLaboral } from '../src/types';
 
 const OFFSET_COLOMBIA = -300;
 
@@ -156,12 +156,70 @@ describe('liquidarPeriodo — validación de entrada', () => {
 });
 
 describe('liquidarPeriodo — hora extra por exceso de cuota en día ordinario', () => {
-  it('si el acumulado del mes supera la cuota, el exceso se paga como hora extra', () => {
-    // Política con cuota muy baja para forzar el exceso: usamos el mes de
-    // agosto 2026 (cuota real 168h) y solo una jornada de 10 horas — no
-    // basta para superar la cuota real, así que en su lugar verificamos
-    // que 10h en un solo día quedan enteras como ordinarias (no hay
-    // exceso todavía, porque falta mucho para llegar a 168h).
+  // Con las tasas reales de agosto 2026 la cuota es de 168h: ninguna jornada
+  // suelta la supera. Para ejercitar el camino de hora extra ordinaria se
+  // inyecta una tabla de tasas sintética con semana legal de 1h → cuota
+  // mensual de 4h (1h × 4 semanas), y se compara contra un turno de 10h.
+  const tasaCuotaDiminuta: TasaLaboral = {
+    pais: 'CO',
+    vigenteDesde: '2000-01-01',
+    vigenteHasta: null,
+    horaNocturnaInicio: '19:00',
+    horaNocturnaFin: '06:00',
+    recargoNocturnoPct: 0.35,
+    extraDiurnaPct: 0.25,
+    extraNocturnaPct: 0.75,
+    recargoDominicalFestivoPct: 0.9,
+    extraDominicalDiurnaPct: 1.15,
+    extraDominicalNocturnaPct: 1.65,
+    recargoNocturnoDominicalPct: 1.25,
+    horasSemanaLegal: 1,
+  };
+  const tasasSinteticas: TasaLaboral[] = [tasaCuotaDiminuta];
+
+  it('el exceso sobre la cuota en un turno diurno se paga como extraDiurna', () => {
+    const resultado = liquidarPeriodo({
+      employeeId: 'emp-1',
+      mes: 8,
+      anio: 2026,
+      // lunes ordinario, 10h diurnas seguidas
+      jornadas: [jornada('2026-08-03', '2026-08-03T07:00:00-05:00', '2026-08-03T17:00:00-05:00')],
+      politica: politicaBase,
+      festivos: [],
+      utcOffsetMinutos: OFFSET_COLOMBIA,
+      tasas: tasasSinteticas,
+    });
+    expect(resultado.cuotaHoras).toBe(4); // 1h/semana × 4 semanas
+    expect(resultado.minutos.ordinarioDiurno).toBe(240); // la cuota completa
+    expect(resultado.minutos.extraDiurna).toBe(600 - 240); // el resto del turno
+    // extra diurna: 6h × 10000 × (1 + 0.25)
+    expect(resultado.valorPesos.extraDiurna).toBeCloseTo(6 * 10000 * 1.25, 2);
+    expect(resultado.valorPesos.ordinarioDiurno).toBeCloseTo(4 * 10000, 2);
+  });
+
+  it('el exceso sobre la cuota en un turno nocturno se paga como extraNocturna', () => {
+    const resultado = liquidarPeriodo({
+      employeeId: 'emp-1',
+      mes: 8,
+      anio: 2026,
+      // lunes ordinario, 20:00 → 06:00: 10h enteras dentro de la banda nocturna
+      jornadas: [jornada('2026-08-03', '2026-08-03T20:00:00-05:00', '2026-08-04T06:00:00-05:00')],
+      politica: politicaBase,
+      festivos: [],
+      utcOffsetMinutos: OFFSET_COLOMBIA,
+      tasas: tasasSinteticas,
+    });
+    expect(resultado.cuotaHoras).toBe(4);
+    expect(resultado.minutos.ordinarioNocturno).toBe(240);
+    expect(resultado.minutos.extraNocturna).toBe(600 - 240);
+    expect(resultado.minutos.extraDiurna).toBe(0);
+    // extra nocturna: 6h × 10000 × (1 + 0.75)
+    expect(resultado.valorPesos.extraNocturna).toBeCloseTo(6 * 10000 * 1.75, 2);
+    // ordinaria nocturna: 4h × 10000 × (1 + 0.35)
+    expect(resultado.valorPesos.ordinarioNocturno).toBeCloseTo(4 * 10000 * 1.35, 2);
+  });
+
+  it('con las tasas reales de agosto 2026, un turno de 10h no alcanza a exceder la cuota de 168h', () => {
     const resultado = liquidarPeriodo({
       employeeId: 'emp-1',
       mes: 8,
