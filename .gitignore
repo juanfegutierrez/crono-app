@@ -1,0 +1,15 @@
+# Superpowers scratch workspace (ledgers, briefs, review packages) — never committed
+.superpowers/
+
+# Node / pnpm
+node_modules/
+dist/
+.pnpm-store/
+
+# Env
+.env
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db

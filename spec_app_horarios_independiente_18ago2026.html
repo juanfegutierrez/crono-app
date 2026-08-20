@@ -1,0 +1,690 @@
+<title>Jornada — Spec del Módulo de Horarios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+
+<style>
+:root{
+  --ground:#F5F7F5;
+  --surface:#FFFFFF;
+  --surface-2:#EDF1EE;
+  --ink:#16211F;
+  --ink-2:#3D4E4A;
+  --ink-3:#6B7C77;
+  --rule:#D6DEDA;
+  --rule-soft:#E6ECE8;
+  --accent:#0E6B5B;
+  --accent-soft:#DDEDE7;
+  --warn:#9A6A12;
+  --warn-soft:#F6ECD6;
+  --crit:#9B3B36;
+  --crit-soft:#F6E2E0;
+  --shadow:0 1px 2px rgba(22,33,31,.06), 0 8px 24px rgba(22,33,31,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1413;
+    --surface:#151D1B;
+    --surface-2:#1C2624;
+    --ink:#E6EDEA;
+    --ink-2:#B3C2BD;
+    --ink-3:#7E8F8A;
+    --rule:#2A3634;
+    --rule-soft:#212C2A;
+    --accent:#5FCFB6;
+    --accent-soft:#16302B;
+    --warn:#D9AB55;
+    --warn-soft:#33290F;
+    --crit:#E08A83;
+    --crit-soft:#331C1A;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1413;
+  --surface:#151D1B;
+  --surface-2:#1C2624;
+  --ink:#E6EDEA;
+  --ink-2:#B3C2BD;
+  --ink-3:#7E8F8A;
+  --rule:#2A3634;
+  --rule-soft:#212C2A;
+  --accent:#5FCFB6;
+  --accent-soft:#16302B;
+  --warn:#D9AB55;
+  --warn-soft:#33290F;
+  --crit:#E08A83;
+  --crit-soft:#331C1A;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--ground);
+  color:var(--ink);
+  font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:16.5px;
+  line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px 96px}
+.col{max-width:68ch}
+
+/* ── Cabecera ───────────────────────────────────── */
+.head{
+  border-bottom:1px solid var(--rule);
+  padding:56px 0 32px;
+  margin-bottom:8px;
+}
+.eyebrow{
+  font-family:"IBM Plex Mono",ui-monospace,monospace;
+  font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3);
+  display:flex;flex-wrap:wrap;gap:8px 18px;
+}
+h1{
+  font-family:"IBM Plex Serif",Georgia,serif;
+  font-weight:600;
+  font-size:clamp(2.1rem,5vw,3.1rem);
+  line-height:1.08;
+  letter-spacing:-.02em;
+  margin:18px 0 14px;
+  text-wrap:balance;
+}
+.standfirst{
+  font-family:"IBM Plex Serif",Georgia,serif;
+  font-size:1.16rem;line-height:1.55;color:var(--ink-2);
+  max-width:60ch;margin:0;
+}
+.meta{
+  margin-top:26px;
+  display:flex;flex-wrap:wrap;gap:10px;
+}
+.tag{
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;
+  letter-spacing:.04em;
+  border:1px solid var(--rule);border-radius:2px;
+  padding:4px 9px;color:var(--ink-2);background:var(--surface);
+}
+
+/* ── Layout con rail ────────────────────────────── */
+.body-grid{display:grid;grid-template-columns:1fr;gap:0}
+@media(min-width:1000px){
+  .body-grid{grid-template-columns:210px 1fr;gap:56px;align-items:start}
+  .rail{position:sticky;top:32px;padding-top:48px}
+}
+.rail{display:none}
+@media(min-width:1000px){.rail{display:block}}
+.rail p{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);
+  margin:0 0 14px;
+}
+.rail a{
+  display:block;text-decoration:none;color:var(--ink-2);
+  font-size:13.5px;line-height:1.35;padding:7px 0 7px 14px;
+  border-left:2px solid var(--rule-soft);
+}
+.rail a:hover,.rail a:focus-visible{color:var(--accent);border-left-color:var(--accent)}
+.rail a span{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-3);
+  display:inline-block;width:22px;
+}
+
+/* ── Secciones ──────────────────────────────────── */
+section{padding-top:48px;scroll-margin-top:24px}
+h2{
+  font-family:"IBM Plex Serif",Georgia,serif;
+  font-size:clamp(1.5rem,3vw,1.95rem);font-weight:600;letter-spacing:-.015em;
+  line-height:1.18;margin:0 0 6px;text-wrap:balance;
+  display:flex;gap:16px;align-items:baseline;
+}
+h2 .num{
+  font-family:"IBM Plex Mono",monospace;font-size:.62em;font-weight:500;
+  color:var(--accent);letter-spacing:0;flex:none;
+}
+.dek{color:var(--ink-3);margin:0 0 26px;font-size:.95rem;padding-left:0}
+@media(min-width:640px){.dek{padding-left:44px}}
+h3{
+  font-family:"IBM Plex Sans",sans-serif;font-size:1.03rem;font-weight:600;
+  margin:34px 0 10px;letter-spacing:-.005em;
+}
+h4{
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:600;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);
+  margin:26px 0 10px;
+}
+p{margin:0 0 16px;max-width:68ch}
+ul,ol{margin:0 0 18px;padding-left:22px;max-width:68ch}
+li{margin-bottom:8px}
+li::marker{color:var(--ink-3)}
+strong{font-weight:600}
+a{color:var(--accent)}
+code{
+  font-family:"IBM Plex Mono",monospace;font-size:.87em;
+  background:var(--surface-2);border-radius:2px;padding:1.5px 5px;
+  color:var(--ink-2);
+}
+hr{border:0;border-top:1px solid var(--rule-soft);margin:44px 0}
+
+/* ── Tablas ─────────────────────────────────────── */
+.scroll{overflow-x:auto;margin:0 0 22px;border:1px solid var(--rule);border-radius:3px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:520px}
+th{
+  text-align:left;font-family:"IBM Plex Mono",monospace;font-size:10.5px;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);
+  font-weight:600;padding:11px 14px;border-bottom:1px solid var(--rule);
+  background:var(--surface-2);white-space:nowrap;
+}
+td{padding:11px 14px;border-bottom:1px solid var(--rule-soft);vertical-align:top;color:var(--ink-2)}
+tbody tr:last-child td{border-bottom:0}
+td code{background:transparent;padding:0;color:var(--ink)}
+.num-cell{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+
+/* ── Bloques destacados ─────────────────────────── */
+.note{
+  border:1px solid var(--rule);border-left:3px solid var(--accent);
+  background:var(--surface);border-radius:2px;
+  padding:16px 18px;margin:0 0 22px;box-shadow:var(--shadow);
+}
+.note.warn{border-left-color:var(--warn)}
+.note.crit{border-left-color:var(--crit)}
+.note h4{margin-top:0}
+.note p:last-child,.note ul:last-child{margin-bottom:0}
+
+.cards{display:grid;gap:14px;grid-template-columns:1fr;margin:0 0 24px}
+@media(min-width:720px){.cards.two{grid-template-columns:1fr 1fr}}
+@media(min-width:720px){.cards.three{grid-template-columns:repeat(3,1fr)}}
+.card{
+  background:var(--surface);border:1px solid var(--rule);border-radius:3px;
+  padding:16px 18px;box-shadow:var(--shadow);
+}
+.card h4{margin-top:0}
+.card p{margin-bottom:0;font-size:14.5px;color:var(--ink-2)}
+.card .big{
+  font-family:"IBM Plex Mono",monospace;font-size:1.5rem;font-weight:500;
+  color:var(--ink);font-variant-numeric:tabular-nums;display:block;margin-bottom:2px;
+}
+
+pre{
+  font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.65;
+  background:var(--surface);border:1px solid var(--rule);border-radius:3px;
+  padding:16px 18px;overflow-x:auto;margin:0 0 22px;color:var(--ink-2);
+}
+pre b{color:var(--accent);font-weight:500}
+pre i{color:var(--ink-3);font-style:normal}
+
+.pill{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.08em;
+  text-transform:uppercase;padding:2.5px 7px;border-radius:2px;white-space:nowrap;
+  font-weight:600;
+}
+.pill.ok{background:var(--accent-soft);color:var(--accent)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.crit{background:var(--crit-soft);color:var(--crit)}
+
+/* ── Fases ──────────────────────────────────────── */
+.phase{
+  display:grid;grid-template-columns:auto 1fr;gap:0 18px;
+  padding:18px 0;border-top:1px solid var(--rule-soft);
+}
+.phase:last-of-type{border-bottom:1px solid var(--rule-soft)}
+.phase .p-num{
+  font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;
+  color:var(--accent);padding-top:3px;
+}
+.phase h3{margin:0 0 4px;font-size:1rem}
+.phase p{margin:0;font-size:14.5px;color:var(--ink-2)}
+.phase .p-meta{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-3);
+  margin-top:6px;letter-spacing:.03em;
+}
+
+footer{
+  margin-top:72px;padding-top:24px;border-top:1px solid var(--rule);
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);
+  letter-spacing:.03em;
+}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+
+<header class="head">
+  <div class="eyebrow">
+    <span>Proyecto Fénix</span>
+    <span>Especificación técnica</span>
+    <span>18 Ago 2026</span>
+  </div>
+  <h1>Jornada</h1>
+  <p class="standfirst">Cómo funciona hoy el módulo de Horarios dentro de Consentimientos, y qué hace falta para sacarlo como producto independiente: web con registro propio, multi-empresa y cobro.</p>
+  <div class="meta">
+    <span class="tag">2.773 líneas de código analizadas</span>
+    <span class="tag">4 tablas Supabase</span>
+    <span class="tag">5 endpoints</span>
+    <span class="tag">2 crons</span>
+    <span class="tag">En producción desde 7 May 2026</span>
+  </div>
+</header>
+
+<div class="body-grid">
+  <nav class="rail" aria-label="Secciones">
+    <p>Contenido</p>
+    <a href="#c1"><span>01</span>Cómo funciona</a>
+    <a href="#c2"><span>02</span>Arquitectura</a>
+    <a href="#c3"><span>03</span>Stack</a>
+    <a href="#c4"><span>04</span>Producto independiente</a>
+    <a href="#c5"><span>05</span>Deuda a no heredar</a>
+    <a href="#c6"><span>06</span>Plan por fases</a>
+    <a href="#c7"><span>07</span>Decisiones pendientes</a>
+  </nav>
+
+  <main>
+
+<!-- ══════════════ 1 ══════════════ -->
+<section id="c1">
+  <h2><span class="num">01</span>Cómo funciona</h2>
+  <p class="dek">El problema que resuelve, en una frase: que nadie tenga que confiar en la memoria de nadie a fin de mes.</p>
+
+  <p>El módulo vive en <code>/clinica/horarios</code> y tiene <strong>dos caras según el rol</strong> del usuario. La página raíz mira <code>app_metadata.role</code> del JWT y decide: si es <code>owner</code> redirige al dashboard administrativo; si es <code>auxiliar</code> renderiza el formulario de fichaje.</p>
+
+  <h3>La cara del empleado</h3>
+  <p>Una sola pantalla. Arriba, tres tarjetas: horas trabajadas del mes, porcentaje de la cuota y horas extra acumuladas, más una barra de progreso con la marca del día 15. Debajo, el formulario de jornada con cuatro campos de hora — ingreso, salida a almuerzo, regreso de almuerzo, salida — y la fecha, limitada a <code>max=hoy</code> para que nadie fiche el futuro. Luego la tabla del mes en curso, cada fila editable, y por último el histórico anual de meses ya cerrados con las horas extra y su valor en pesos.</p>
+  <p>El empleado <strong>no elige de quién es el registro</strong>: el sistema lo deduce de su correo. Y no ve a nadie más. Si la fecha elegida es festivo, aparece un aviso explicando que ese día se acredita solo y que diligenciarlo es opcional.</p>
+
+  <h3>La cara del administrador</h3>
+  <p>Un dashboard con selector de mes (incluye meses cerrados y el mes en curso) y, por cada empleada, una tarjeta con:</p>
+  <ul>
+    <li>Horas acumuladas, cuota vigente, porcentaje y proyección al cierre.</li>
+    <li><strong>Mini-calendario del mes</strong>, con cada día clickeable → modal de edición → <code>PATCH</code> → recálculo inmediato del mes.</li>
+    <li><strong>Checkpoints</strong> en los días 10, 15, 25 y 30: lo esperado contra lo acumulado, con semáforo <span class="pill ok">ok</span> <span class="pill warn">riesgo</span> <span class="pill crit">bajo</span>.</li>
+    <li><strong>Análisis en lenguaje natural</strong> generado por IA, con recomendación para la semana siguiente y botón para regenerarlo.</li>
+    <li>Histórico anual y <strong>bitácora de cambios</strong> de los últimos 30 días: quién editó qué jornada, antes y después.</li>
+  </ul>
+
+  <h3>Las reglas de liquidación — el corazón del asunto</h3>
+  <p>Aquí está el valor real del módulo y lo que ninguna hoja de cálculo hace bien. El registro diario crudo y la nómina <strong>son cosas distintas</strong>:</p>
+
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Regla</th><th>Comportamiento</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Domingos</strong></td><td>No suman a la cuota, aunque se hayan fichado horas</td><td>Se pagan aparte como recargo dominical</td></tr>
+      <tr><td><strong>Festivos</strong></td><td>Valen el día estándar fijo, <em>ignorando</em> las horas fichadas</td><td>Fichar 6h20 un festivo no resta; acredita 7,33h igual</td></tr>
+      <tr><td><strong>Festivo no trabajado</strong></td><td>Se acredita igual, como si se hubiera trabajado</td><td>Es día de descanso remunerado</td></tr>
+      <tr><td><strong>Almuerzo</strong></td><td>Se descuenta solo si hay salida <em>y</em> regreso</td><td>Un solo marcaje incompleto no penaliza</td></tr>
+      <tr><td><strong>Cuota mensual</strong></td><td>Promedio día a día de la jornada legal vigente</td><td>Ver abajo: el cambio de ley a mitad de mes</td></tr>
+      <tr><td><strong>Hora extra</strong></td><td><code>max(0, total − cuota) × valor_hora_extra</code></td><td>Solo el excedente sobre la cuota mensual</td></tr>
+      <tr><td><strong>Validación</strong></td><td>Rechaza jornadas de ≤ 0 h o &gt; 18 h</td><td>Atrapa errores de digitación</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note">
+    <h4>El caso que justifica todo el diseño</h4>
+    <p>La Ley 2101/2021 bajó la jornada de 44 a 42 horas semanales <strong>el 15 de julio de 2026</strong>, a mitad de mes. En vez de hardcodear una cuota por mes, <code>getCuota()</code> recorre día por día y promedia la jornada vigente en cada uno:</p>
+    <pre>junio 2026 y antes   <b>176,00 h</b>   <i>(44 h/semana × 4)</i>
+julio 2026           <b>171,61 h</b>   <i>(14/31 × 176) + (17/31 × 168)</i>
+agosto 2026 y después <b>168,00 h</b>   <i>(42 h/semana × 4)</i></pre>
+    <p>El mismo criterio aplica al valor del festivo, que se calcula por su <strong>fecha exacta</strong>, no por el mes: el festivo del 13 de julio vale 7,33 h y el del 20 de julio vale 7,00 h. Julio 2026 es el único mes partido de la historia, porque 42 h es el escalón final de la ley.</p>
+  </div>
+
+  <h3>Lo que corre solo</h3>
+  <div class="cards two">
+    <div class="card">
+      <h4>Diario · 07:00 L–S</h4>
+      <p><code>generar-analisis.js</code> proyecta el mes en curso para cada empleada y guarda el análisis con su semáforo.</p>
+    </div>
+    <div class="card">
+      <h4>Mensual · día 2, 07:00</h4>
+      <p><code>calcular-mes.js</code> cierra el mes anterior, lo persiste en <code>horarios_resumen_mensual</code> y manda el reporte con horas extra y pesos por Telegram.</p>
+    </div>
+  </div>
+  <p>El cierre es <strong>idempotente</strong> (upsert por empleada + mes + año) y acepta argumentos <code>mes anio</code> para recalcular cualquier mes a mano. Cuando el admin edita un registro de un mes ya cerrado, el <code>POST /api/horarios/resumen</code> vuelve a liquidar el mes en el acto — reutilizando la misma función de cálculo, a propósito, porque duplicar las reglas en otro archivo ya causó desfases antes.</p>
+</section>
+
+<hr>
+
+<!-- ══════════════ 2 ══════════════ -->
+<section id="c2">
+  <h2><span class="num">02</span>Arquitectura</h2>
+  <p class="dek">Next.js App Router contra Supabase, más dos scripts de Node en el host que hacen el trabajo pesado por fuera del request.</p>
+
+  <h3>Flujo de datos</h3>
+  <pre>NAVEGADOR                    VERCEL                      SUPABASE
+─────────                    ──────                      ────────
+Formulario  ──POST──▶  /api/horarios/registros  ──▶  <b>horarios_registros</b>
+(empleado)             · valida sesión + rol          (upsert emp+fecha)
+                       · arma timestamps -05:00
+                       · calcula horas_trabajadas
+
+Dashboard   ──GET───▶  /api/horarios/resumen    ──▶  registros + <b>festivos</b>
+(admin)                · aplica reglas en vivo   ◀──  <b>horarios_resumen_mensual</b>
+                       · proyección + checkpoints
+
+Modal edita ──PATCH─▶  /api/horarios/registros  ──▶  update + <b>horarios_cambios</b>
+                       ──POST──▶ /resumen        ──▶  re-liquida el mes
+
+HOST (cron)  ─────────────────────────────────────────────────────
+07:00 L–S   generar-analisis.js  ──LLM──▶  <b>horarios_analisis_ia</b>
+día 2 07:00 calcular-mes.js      ────────▶  <b>horarios_resumen_mensual</b> ──▶ Telegram</pre>
+
+  <h3>Backend — datos</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Tabla</th><th>Guarda</th><th>Clave / unicidad</th></tr></thead>
+    <tbody>
+      <tr><td><code>horarios_registros</code></td><td>Jornada diaria: 4 marcas + horas calculadas</td><td><code>UNIQUE (employee_name, fecha)</code></td></tr>
+      <tr><td><code>horarios_resumen_mensual</code></td><td>Cierre: total, cuota, extras, valor, observaciones</td><td><code>UNIQUE (employee_name, mes, anio)</code></td></tr>
+      <tr><td><code>horarios_analisis_ia</code></td><td>Proyección diaria, semáforo, texto y recomendación</td><td><code>UNIQUE (employee_name, fecha_analisis)</code></td></tr>
+      <tr><td><code>horarios_cambios</code></td><td>Auditoría: <code>antes</code>/<code>despues</code> en JSON, quién y cuándo</td><td>—</td></tr>
+      <tr><td><code>festivos</code></td><td>Fuente única de festivos nacionales (fecha + nombre)</td><td><code>PK fecha</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Las horas se guardan como <code>NUMERIC</code>, nunca como flotante de coma binaria, y <code>cuota_horas</code> se migró de <code>INTEGER</code> a <code>NUMERIC(6,2)</code> justamente para que 171,61 no se redondeara a 172. Los tiempos son <code>TIMESTAMPTZ</code> con offset <code>-05:00</code> explícito.</p>
+  <p>La tabla <code>festivos</code> es fuente única, y cada consumidor conserva una lista de respaldo en código: si Supabase no responde, el cierre mensual y el agente de WhatsApp no se caen. Para 2027 basta insertar filas, sin tocar código.</p>
+
+  <h3>Backend — API</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Endpoint</th><th>Método</th><th>Rol</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td><code>/api/horarios/registros</code></td><td>GET</td><td>propio / owner</td><td>Jornadas de un mes</td></tr>
+      <tr><td><code>/api/horarios/registros</code></td><td>POST</td><td>propio / owner</td><td>Upsert de jornada; calcula horas en servidor</td></tr>
+      <tr><td><code>/api/horarios/registros</code></td><td>PATCH</td><td>propio / owner</td><td>Edita y escribe la auditoría</td></tr>
+      <tr><td><code>/api/horarios/resumen</code></td><td>GET</td><td>sesión</td><td>3 modos: histórico anual · meses disponibles · resumen de mes (live o cerrado)</td></tr>
+      <tr><td><code>/api/horarios/resumen</code></td><td>POST</td><td>owner</td><td>Re-liquida un mes</td></tr>
+      <tr><td><code>/api/horarios/analisis</code></td><td>GET / POST</td><td>owner</td><td>Lee o genera el análisis IA</td></tr>
+      <tr><td><code>/api/horarios/festivos</code></td><td>GET</td><td>sesión</td><td>Lista de festivos para el formulario</td></tr>
+      <tr><td><code>/api/horarios/cambios</code></td><td>GET</td><td>owner</td><td>Bitácora de ediciones</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h4>Patrón de autorización</h4>
+  <p>Cada ruta hace lo mismo, en este orden: crea el cliente Supabase con las cookies de sesión, verifica <code>getUser()</code>, lee <code>app_metadata.role</code>, y solo entonces conmuta a un cliente <code>service_role</code> para leer y escribir. Es decir, <strong>la autorización real vive en el código de las rutas</strong>, no en las políticas RLS — las políticas existen en la migración pero quedan cortocircuitadas porque todo pasa por <code>service_role</code>.</p>
+
+  <h3>Frontend</h3>
+  <ul>
+    <li><strong>Server Component</strong> en <code>page.tsx</code>: única responsabilidad, leer el rol y bifurcar.</li>
+    <li><strong>Client Components</strong> para las dos pantallas, con estado local de React — sin librería de estado ni de fetching. Los datos se cargan con <code>Promise.all</code> de varios <code>fetch</code> paralelos.</li>
+    <li><strong>Cálculos en el servidor, presentación en el cliente.</strong> El front recibe totales ya liquidados; solo formatea (<code>7.33</code> → <code>7h 20min</code>) y pinta. Si la respuesta del resumen falla, cae a la suma cruda como respaldo visual.</li>
+    <li><strong>shadcn/ui sobre Radix + Tailwind v4</strong>, iconos Lucide, tema claro/oscuro con <code>next-themes</code>.</li>
+    <li><strong>Sin componentes de calendario externos</strong>: el mini-calendario del dashboard es una grilla propia de ~60 líneas.</li>
+  </ul>
+</section>
+
+<hr>
+
+<!-- ══════════════ 3 ══════════════ -->
+<section id="c3">
+  <h2><span class="num">03</span>Stack tecnológico</h2>
+  <p class="dek">Todo el módulo son dos dependencias reales: Next.js y Supabase. Eso es lo que lo hace portable.</p>
+
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Capa</th><th>Tecnología</th><th>Notas</th></tr></thead>
+    <tbody>
+      <tr><td>Framework</td><td>Next.js 15 (App Router) + React 19</td><td>Server Components + Route Handlers</td></tr>
+      <tr><td>Lenguaje</td><td>TypeScript 5.9</td><td>Estricto</td></tr>
+      <tr><td>Estilos</td><td>Tailwind CSS v4</td><td>Sin config JS, tokens en CSS</td></tr>
+      <tr><td>Componentes</td><td>shadcn/ui + Radix UI</td><td>Copiados al repo, no como paquete</td></tr>
+      <tr><td>Iconos</td><td>Lucide React</td><td>—</td></tr>
+      <tr><td>Base de datos</td><td>Supabase (PostgreSQL)</td><td>RLS disponible, hoy sin usar</td></tr>
+      <tr><td>Autenticación</td><td>Supabase Auth (<code>@supabase/ssr</code>)</td><td>Cookies + middleware; roles en <code>app_metadata</code></td></tr>
+      <tr><td>Hosting</td><td>Vercel</td><td>Serverless</td></tr>
+      <tr><td>Jobs</td><td>Node 20 + cron del host (VPS)</td><td>2 scripts, CommonJS</td></tr>
+      <tr><td>IA</td><td>SDK Anthropic vía capa <code>lib/llm</code></td><td>Modelo intercambiable; hoy Haiku 4.5, ~300 tokens por análisis</td></tr>
+      <tr><td>Notificaciones</td><td>Telegram Bot API</td><td><code>https.request</code> plano, sin SDK</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note">
+    <h4>Costo operativo del módulo hoy</h4>
+    <p>Prácticamente cero: 2 usuarios, ~50 filas al mes, un par de llamadas a un modelo pequeño al día. El costo por empresa en el producto nuevo lo dominará el plan de la base de datos y el correo transaccional, no el cómputo.</p>
+  </div>
+</section>
+
+<hr>
+
+<!-- ══════════════ 4 ══════════════ -->
+<section id="c4">
+  <h2><span class="num">04</span>Convertirlo en producto independiente</h2>
+  <p class="dek">La lógica de liquidación se lleva tal cual. Lo que hay que construir es todo lo que hoy está resuelto porque solo hay una empresa y dos empleadas.</p>
+
+  <h3>El salto conceptual</h3>
+  <p>Hoy la identidad de una persona es su <strong>nombre en mayúsculas dentro de un arreglo constante</strong> — <code>EMPLEADAS = ['CAROLINA VILLA', ...]</code> — repetido en cinco archivos, y se adivina desde el correo con coincidencia de subcadenas. En un producto multiempresa eso no existe: hay <code>organizaciones</code>, <code>membresías</code> y <code>empleados</code> con identificador propio.</p>
+
+  <h4>Modelo de datos propuesto</h4>
+  <pre><b>organizations</b>      id · nombre · nit · país · zona_horaria · plan · estado
+<b>memberships</b>        user_id · org_id · rol (owner|admin|empleado) · empleado_id
+<b>employees</b>          id · org_id · nombre · documento · email · centro_costo
+                    fecha_ingreso · fecha_retiro · activo
+<b>work_policies</b>      id · org_id · vigente_desde · vigente_hasta
+                    horas_semana · dias_semana · cuota_mensual
+                    descuento_almuerzo · regla_domingo · regla_festivo
+                    valor_hora_extra · recargo_nocturno · recargo_dominical
+<b>time_entries</b>       id · org_id · employee_id · fecha · marcas[] · horas
+                    origen (web|movil|import) · estado (borrador|enviado|aprobado)
+<b>periods</b>            org_id · mes · anio · estado (abierto|cerrado) · cerrado_por
+<b>period_summaries</b>   org_id · employee_id · periodo · totales · extras · valor
+<b>audit_log</b>          org_id · entidad · antes · despues · actor · timestamp
+<b>holidays</b>           país · fecha · nombre        <i>(global, no por org)</i>
+<b>subscriptions</b>      org_id · plan · asientos · estado · proveedor_pago</pre>
+
+  <p>Tres cambios de fondo respecto al diseño actual:</p>
+  <ol>
+    <li><strong><code>org_id</code> en cada tabla</strong>, con RLS real esta vez: la política filtra por las organizaciones donde el usuario tiene membresía. En un producto que vende a terceros, la autorización no puede vivir solo en el código de las rutas.</li>
+    <li><strong>Las reglas laborales salen del código y entran a la base</strong> como <code>work_policies</code> con vigencia por fechas. Eso es exactamente lo que ya se hace con la Ley 2101 — promediar la jornada vigente día a día — pero configurable por empresa. Lo que hoy son constantes (<code>176</code>, <code>44/6</code>, <code>9948</code>) pasan a ser filas.</li>
+    <li><strong>Máquina de estados</strong> en los registros. Hoy un empleado edita libremente cualquier día del mes en curso. Si el producto va a servir como evidencia frente a un reclamo laboral, hace falta el ciclo <em>borrador → enviado → aprobado/devuelto → periodo cerrado</em>, y que después del cierre solo se pueda corregir con nota de ajuste que quede en la bitácora.</li>
+  </ol>
+
+  <h3>Registro y acceso propio</h3>
+  <p>El flujo que pide el caso de uso — que cada quien se registre solo, compre y arranque sin intervención tuya:</p>
+  <ol>
+    <li>Alguien se registra con correo y contraseña (Supabase Auth ya lo hace) y <strong>confirma el correo</strong>. Ese es el momento más frágil del embudo: hay que tener el remitente propio configurado, no el de cortesía de Supabase.</li>
+    <li>Al confirmar, crea su organización: nombre, país, zona horaria y jornada legal. Queda como <code>owner</code>.</li>
+    <li>Un asistente inicial pregunta lo mínimo: días laborales, horas semanales, si se descuenta almuerzo, valor de la hora extra. Con eso se genera la primera <code>work_policy</code>.</li>
+    <li>Invita empleados por correo. El invitado acepta, fija su contraseña y ya solo ve su pantalla de fichaje.</li>
+    <li>Prueba gratuita por tiempo o por número de empleados; al vencer, pantalla de cobro. Los datos <strong>nunca se borran</strong> al vencer el plan — se congela la escritura y se mantiene la lectura y la exportación.</li>
+  </ol>
+
+  <div class="note warn">
+    <h4>Aviso sobre el rol en el JWT</h4>
+    <p>Hoy el rol se guarda en <code>app_metadata</code> y se asigna con un script manual. Con auto-registro eso no escala: el rol y la organización deben leerse de la tabla <code>memberships</code>, no del token. Si se quiere la velocidad del token, hay que sincronizarlo con un <em>custom claim</em> y refrescar la sesión cuando cambie la membresía — pero la fuente de verdad es la tabla.</p>
+  </div>
+
+  <h3>Qué se lleva sin tocar</h3>
+  <div class="cards three">
+    <div class="card"><h4>Motor de liquidación</h4><p>Cuota promediada día a día, festivos al valor del día por fecha exacta, domingos fuera de cuota, extras sobre el excedente. Es la pieza probada.</p></div>
+    <div class="card"><h4>Cierre idempotente</h4><p>Upsert por periodo, recalculable a mano, con la misma función que usa la vista en vivo. No duplicar nunca las reglas.</p></div>
+    <div class="card"><h4>Bitácora antes/después</h4><p>Ya existe y es justo lo que da valor probatorio. En el producto pasa de detalle a característica principal.</p></div>
+  </div>
+
+  <h3>Qué hay que construir nuevo</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Pieza</th><th>Por qué</th><th>Peso</th></tr></thead>
+    <tbody>
+      <tr><td>Multi-tenant + RLS por organización</td><td>Aislar datos de empresas distintas</td><td><span class="pill crit">alto</span></td></tr>
+      <tr><td>Registro, invitaciones y roles</td><td>Autoservicio sin intervención manual</td><td><span class="pill warn">medio</span></td></tr>
+      <tr><td>Políticas laborales configurables</td><td>Cada empresa tiene su jornada y sus recargos</td><td><span class="pill crit">alto</span></td></tr>
+      <tr><td>Aprobación y cierre de periodo</td><td>Valor probatorio y trazabilidad</td><td><span class="pill warn">medio</span></td></tr>
+      <tr><td>Exportación PDF / Excel / CSV</td><td>Es lo que se lleva a nómina o a una audiencia</td><td><span class="pill warn">medio</span></td></tr>
+      <tr><td>Suscripciones y cobro</td><td>Wompi o Mercado Pago para Colombia; Stripe si se sale del país</td><td><span class="pill warn">medio</span></td></tr>
+      <tr><td>Jobs multi-empresa</td><td>Los crons de hoy son de un solo inquilino; pasan a colas por organización</td><td><span class="pill warn">medio</span></td></tr>
+      <tr><td>Festivos por país y año</td><td>Ya hay tabla; falta la dimensión país y una carga anual</td><td><span class="pill ok">bajo</span></td></tr>
+      <tr><td>Notificaciones por correo</td><td>Telegram no sirve para clientes externos</td><td><span class="pill ok">bajo</span></td></tr>
+      <tr><td>Página pública, precios y legales</td><td>Sin esto no hay venta ni tratamiento de datos en regla</td><td><span class="pill warn">medio</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Camino a móvil</h3>
+  <p>Recomendación: <strong>no hacer app nativa todavía</strong>. Salir con web instalable (PWA) — se agrega a la pantalla de inicio, cabe en el bolsillo y evita las tiendas. Diseñar la pantalla de fichaje para pulgar desde el primer día: botones grandes de <em>Entré</em> / <em>Salgo a almorzar</em> / <em>Volví</em> / <em>Me voy</em>, que escriben la marca con la hora del servidor en lugar de pedir cuatro campos de texto.</p>
+  <p>Cuando aparezca la necesidad real de nativo — notificaciones push confiables, geocerca, fichaje sin conexión — el salto natural es Expo/React Native contra la misma API, sin tocar el backend. Dos avisos por adelantado: la <strong>geolocalización</strong> cambia la conversación legal y de privacidad del producto por completo, y <strong>Colombia no exige</strong> biometría ni GPS para llevar control horario. Es una característica para vender más caro después, no para el lanzamiento.</p>
+
+  <div class="note crit">
+    <h4>Lo legal, dicho sin rodeos</h4>
+    <ul>
+      <li>El producto guarda datos personales de terceros. En Colombia eso implica <strong>registro de bases de datos ante la SIC</strong>, política de tratamiento y aviso de privacidad. No es opcional ni es del cliente: es tuyo como responsable de la plataforma.</li>
+      <li>Vender el sistema como fuente de verdad de horas extra te pone en la ruta de un eventual conflicto laboral. La bitácora inmutable, el sello de tiempo del servidor y la aprobación del empleado son lo que protege a las dos partes — y a ti.</li>
+      <li><strong>No prometas cumplimiento normativo</strong> en el material de venta hasta tener concepto de un abogado laboralista. Vende registro confiable y trazable, que es lo que el producto hace bien y de sobra.</li>
+      <li>Cada empresa cliente debe poder exportar y borrar sus datos. Escríbelo en los términos desde el día uno.</li>
+    </ul>
+  </div>
+</section>
+
+<hr>
+
+<!-- ══════════════ 5 ══════════════ -->
+<section id="c5">
+  <h2><span class="num">05</span>Deuda que no conviene heredar</h2>
+  <p class="dek">Hallazgos del código actual. Ninguno es grave con dos empleadas de confianza; todos lo son con clientes que pagan.</p>
+
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Hallazgo</th><th>Riesgo en producto</th><th>Qué hacer</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>GET /api/horarios/resumen</code> solo valida sesión, no rol</td>
+        <td><span class="pill crit">alto</span> Un empleado autenticado lee los totales de sus compañeros</td>
+        <td>Filtrar por empleado salvo rol administrativo. Con RLS se resuelve solo</td>
+      </tr>
+      <tr>
+        <td>La identidad se adivina con <code>email.includes(primerNombre)</code></td>
+        <td><span class="pill crit">alto</span> Choca con homónimos y con cualquier volumen</td>
+        <td>Llave foránea a <code>employees</code>, nunca coincidencia por texto</td>
+      </tr>
+      <tr>
+        <td>Las reglas de liquidación están duplicadas en 3 archivos</td>
+        <td><span class="pill warn">medio</span> Ya causó desfases una vez</td>
+        <td>Un solo paquete de dominio, importado por API y por jobs, con pruebas unitarias</td>
+      </tr>
+      <tr>
+        <td><code>horarios_cambios</code> no tiene migración versionada</td>
+        <td><span class="pill warn">medio</span> El esquema no se puede recrear desde el repo</td>
+        <td>Migraciones versionadas para todo, sin excepción</td>
+      </tr>
+      <tr>
+        <td>Offset <code>-05:00</code> escrito a mano en las cadenas de fecha</td>
+        <td><span class="pill warn">medio</span> Se rompe fuera de Colombia</td>
+        <td>Zona horaria por organización y conversión con librería</td>
+      </tr>
+      <tr>
+        <td>Las políticas RLS existen pero <code>service_role</code> las cortocircuita</td>
+        <td><span class="pill crit">alto</span> Un solo descuido en una ruta expone datos de otra empresa</td>
+        <td>RLS como defensa real; <code>service_role</code> solo en jobs del servidor</td>
+      </tr>
+      <tr>
+        <td>El empleado edita cualquier día del mes sin traza propia</td>
+        <td><span class="pill warn">medio</span> Debilita el valor probatorio</td>
+        <td>Estados y bloqueo tras aprobación</td>
+      </tr>
+      <tr>
+        <td>Cero pruebas automatizadas sobre el cálculo</td>
+        <td><span class="pill crit">alto</span> Es dinero: un error de redondeo es un error de nómina</td>
+        <td>Batería de casos: mes partido, festivo en domingo, almuerzo incompleto, mes bisiesto</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<hr>
+
+<!-- ══════════════ 6 ══════════════ -->
+<section id="c6">
+  <h2><span class="num">06</span>Plan por fases</h2>
+  <p class="dek">Repositorio y proyecto Supabase nuevos, separados de Fénix. El cliente de la clínica sigue usando el módulo actual hasta que valga la pena migrarlo.</p>
+
+  <div class="phase">
+    <div class="p-num">F0</div>
+    <div>
+      <h3>Extraer el núcleo de dominio</h3>
+      <p>Sacar las reglas de liquidación a un paquete puro de TypeScript, sin Supabase ni Next, con las políticas laborales como parámetro de entrada. Cubrirlo con pruebas usando los casos reales de la clínica — incluido julio 2026 — como referencia de correctitud.</p>
+      <p class="p-meta">Sin esto, todo lo demás se construye sobre arena · ~1 semana</p>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="p-num">F1</div>
+    <div>
+      <h3>Esqueleto multiempresa</h3>
+      <p>Proyecto nuevo, esquema con <code>org_id</code>, RLS real y probada con dos organizaciones de prueba, registro con confirmación de correo, creación de organización y asistente de configuración inicial.</p>
+      <p class="p-meta">La fase que define si el producto es vendible · ~2 semanas</p>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="p-num">F2</div>
+    <div>
+      <h3>Fichaje y aprobación</h3>
+      <p>Pantalla de empleado pensada para el pulgar, con botones de marca en vez de formulario. Panel de administrador con la vista mensual, edición y bitácora. Ciclo de envío, aprobación y cierre de periodo. Invitaciones por correo.</p>
+      <p class="p-meta">Aquí ya es un producto usable por una empresa real · ~3 semanas</p>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="p-num">F3</div>
+    <div>
+      <h3>Salidas y cobro</h3>
+      <p>Exportación a PDF, Excel y CSV con el formato que pide nómina. Suscripciones con prueba gratuita, planes por número de empleados y pasarela. Correos transaccionales. Página pública con precios y documentos legales.</p>
+      <p class="p-meta">Sin exportación no hay venta: es lo primero que van a pedir · ~2 semanas</p>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="p-num">F4</div>
+    <div>
+      <h3>Piloto con tres empresas</h3>
+      <p>Los conocidos que ya preguntaron, gratis a cambio de retroalimentación. Medir dónde se atascan en el registro, qué campos sobran y qué reporte piden que no existe.</p>
+      <p class="p-meta">Antes de escribir una línea de la fase 5 · 4–6 semanas de uso real</p>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="p-num">F5</div>
+    <div>
+      <h3>Lo que el piloto justifique</h3>
+      <p>Candidatos, en orden de probabilidad: análisis en lenguaje natural sobre el ritmo del mes, PWA instalable con marca sin conexión, importación desde Excel para migrar del control manual, integración con nómina, geocerca. Ninguno se construye por corazonada.</p>
+      <p class="p-meta">Priorizado con datos, no con suposiciones</p>
+    </div>
+  </div>
+</section>
+
+<hr>
+
+<!-- ══════════════ 7 ══════════════ -->
+<section id="c7">
+  <h2><span class="num">07</span>Decisiones pendientes</h2>
+  <p class="dek">Siete preguntas cuya respuesta cambia el plan. Ninguna bloquea la fase 0.</p>
+
+  <ol>
+    <li><strong>Alcance geográfico.</strong> ¿Solo Colombia al principio, o el modelo de reglas nace preparado para otros países? Diseñar para uno y abrir después cuesta bastante más que dejar la puerta abierta desde el esquema.</li>
+    <li><strong>Modelo de cobro.</strong> ¿Precio fijo por empresa, por empleado activo al mes, o por tramos? Cambia el esquema de suscripciones y la conversación de venta.</li>
+    <li><strong>Marca y dominio.</strong> ¿Producto propio con identidad aparte, o extensión visible de lo que ya haces? Afecta la página pública, no la arquitectura.</li>
+    <li><strong>Modo de fichaje.</strong> ¿Marca en tiempo real con botones, captura al final del día como hoy, o ambas configurables por empresa? Esto es lo que más cambia la pantalla principal.</li>
+    <li><strong>Rigor del cierre.</strong> ¿Cuánta ceremonia de aprobación quieres? Más rigor da más valor probatorio y más fricción diaria.</li>
+    <li><strong>La clínica.</strong> ¿El consultorio migra al producto nuevo, o el módulo actual se queda como está? Migrar da un cliente real desde el día uno y obliga a que la importación funcione.</li>
+    <li><strong>El análisis con IA.</strong> ¿Va desde el principio como diferenciador, o se guarda para un plan superior? Es barato de operar, pero es lo primero que un competidor copia.</li>
+  </ol>
+
+  <div class="note">
+    <h4>Mi recomendación de partida</h4>
+    <p>Empezar por la fase 0 sin esperar respuestas: el núcleo de dominio con pruebas es útil de todas formas, y es lo que impide repetir el error de tener las reglas de nómina copiadas en tres archivos. Mientras tanto, contestar la 1, la 2 y la 4, que son las que condicionan el esquema de la fase 1.</p>
+  </div>
+</section>
+
+<footer>
+  Proyecto Fénix · Especificación del módulo de Horarios y propuesta de producto · 18 de agosto de 2026<br>
+  Fuentes analizadas: <code>consentimientos-app/app/{clinica,api}/horarios/*</code> · <code>horarios/{config.js,scripts/*}</code> · <code>hermes/migrations/00{5,6,7}_*.sql</code> · <code>lib/{festivos,roles,supabase-server}.ts</code>
+</footer>
+
+  </main>
+</div>
+</div>
