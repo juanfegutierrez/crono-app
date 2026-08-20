@@ -9,7 +9,9 @@
     "forceConsistentCasingInFileNames": true,
     "declaration": true,
     "outDir": "dist",
-    "rootDir": "src"
+    // rootDir abarca src y test porque `typecheck` verifica ambos; hoy no hay
+    // build configurado (main/types apuntan directo a src/index.ts).
+    "rootDir": "."
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }
