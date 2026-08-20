@@ -6,7 +6,7 @@ import { clasificarDia, type ClasificacionDia } from './day-classification';
 export interface JornadaClasificada {
   fecha: string;
   clasificacion: ClasificacionDia;
-  tramos: Tramo[]; // en orden cronológico, sin el almuerzo
+  tramos: Tramo[]; // en orden cronológico; sin el almuerzo salvo que la política no lo descuente
 }
 
 const MAX_JORNADA_MINUTOS = 18 * 60;
