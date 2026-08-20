@@ -65,6 +65,44 @@ describe('liquidarJornada', () => {
     ).toThrow();
   });
 
+  it('rechaza una marca de tiempo que no se puede parsear', () => {
+    const tasa = obtenerTasaVigente('2026-06-15');
+    expect(() =>
+      liquidarJornada(
+        {
+          fecha: '2026-06-15',
+          ingreso: 'ayer por la mañana',
+          salidaAlmuerzo: null,
+          regresoAlmuerzo: null,
+          salida: '2026-06-15T16:00:00-05:00',
+        },
+        tasa,
+        FESTIVOS_COLOMBIA_2026,
+        OFFSET_COLOMBIA
+      )
+    ).toThrow(/Marca de tiempo inválida/);
+  });
+
+  it('rechaza marcas de almuerzo invertidas (regreso antes de la salida)', () => {
+    // La suma de los dos intervalos (07-13 = 6h, 12-16 = 4h) da 10h y pasaría
+    // el chequeo de duración total, pero el segundo tramo es inconsistente.
+    const tasa = obtenerTasaVigente('2026-06-15');
+    expect(() =>
+      liquidarJornada(
+        {
+          fecha: '2026-06-15',
+          ingreso: '2026-06-15T07:00:00-05:00',
+          salidaAlmuerzo: '2026-06-15T13:00:00-05:00',
+          regresoAlmuerzo: '2026-06-15T12:00:00-05:00',
+          salida: '2026-06-15T16:00:00-05:00',
+        },
+        tasa,
+        FESTIVOS_COLOMBIA_2026,
+        OFFSET_COLOMBIA
+      )
+    ).toThrow(/Marcas fuera de orden/);
+  });
+
   it('rechaza una jornada de más de 18 horas', () => {
     const tasa = obtenerTasaVigente('2026-06-15');
     expect(() =>

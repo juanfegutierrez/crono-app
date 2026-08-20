@@ -34,12 +34,46 @@ export function liquidarJornada(
   return { fecha: marcas.fecha, clasificacion, tramos };
 }
 
+/**
+ * Convierte una marca ISO en `Date`, exigiendo que sea parseable. Sin este
+ * chequeo un string basura produce `NaN`, y como toda comparación con `NaN`
+ * es `false`, la jornada pasaría silenciosamente la validación de duración
+ * aportando cero minutos.
+ */
+function parsearMarca(iso: string, fecha: string): Date {
+  const instante = new Date(iso);
+  if (!Number.isFinite(instante.getTime())) {
+    throw new Error(`Marca de tiempo inválida en la jornada del ${fecha}: "${iso}"`);
+  }
+  return instante;
+}
+
 function intervalosTrabajados(marcas: MarcasJornada): [Date, Date][] {
-  const ingreso = new Date(marcas.ingreso);
-  const salida = new Date(marcas.salida);
-  if (marcas.salidaAlmuerzo && marcas.regresoAlmuerzo) {
-    const salidaAlmuerzo = new Date(marcas.salidaAlmuerzo);
-    const regresoAlmuerzo = new Date(marcas.regresoAlmuerzo);
+  const ingreso = parsearMarca(marcas.ingreso, marcas.fecha);
+  const salida = parsearMarca(marcas.salida, marcas.fecha);
+  const conAlmuerzo = Boolean(marcas.salidaAlmuerzo && marcas.regresoAlmuerzo);
+  const salidaAlmuerzo = marcas.salidaAlmuerzo
+    ? parsearMarca(marcas.salidaAlmuerzo, marcas.fecha)
+    : null;
+  const regresoAlmuerzo = marcas.regresoAlmuerzo
+    ? parsearMarca(marcas.regresoAlmuerzo, marcas.fecha)
+    : null;
+
+  // Las marcas presentes deben ser monótonas no decrecientes en su orden
+  // lógico. Sin esto, un almuerzo invertido puede sumar una duración total
+  // válida mientras algún intervalo individual es negativo, y el partidor de
+  // bandas terminaría pagando una duración distinta a la validada.
+  const secuencia: Date[] =
+    conAlmuerzo && salidaAlmuerzo && regresoAlmuerzo
+      ? [ingreso, salidaAlmuerzo, regresoAlmuerzo, salida]
+      : [ingreso, salida];
+  for (let i = 0; i < secuencia.length - 1; i++) {
+    if (secuencia[i].getTime() > secuencia[i + 1].getTime()) {
+      throw new Error(`Marcas fuera de orden en la jornada del ${marcas.fecha}`);
+    }
+  }
+
+  if (conAlmuerzo && salidaAlmuerzo && regresoAlmuerzo) {
     return [
       [ingreso, salidaAlmuerzo],
       [regresoAlmuerzo, salida],

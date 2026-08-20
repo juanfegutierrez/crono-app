@@ -15,6 +15,9 @@ export function cuotaMensual(
   anio: number,
   tasas: TasaLaboral[] = TASAS_COLOMBIA
 ): number {
+  if (mes < 1 || mes > 12) {
+    throw new Error(`Mes inválido: ${mes} (debe estar entre 1 y 12)`);
+  }
   const diasEnMes = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
 
   let horasAcumuladas = 0;

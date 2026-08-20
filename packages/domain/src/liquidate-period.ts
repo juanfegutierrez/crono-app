@@ -90,6 +90,23 @@ export function liquidarPeriodo(input: LiquidarPeriodoInput): ResultadoLiquidaci
   };
 
   const jornadasOrdenadas = [...jornadas].sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const mesStr = String(mes).padStart(2, '0');
+
+  // Toda jornada debe pertenecer al periodo liquidado, y una fecha no puede
+  // aparecer dos veces: el umbral diario de 8h dominicales/festivas se lleva
+  // por jornada, así que dos registros del mismo día recibirían cada uno su
+  // propio umbral. Este modelo de datos asume una jornada por día.
+  const fechasVistas = new Set<string>();
+  for (const marcas of jornadasOrdenadas) {
+    if (!marcas.fecha.startsWith(`${anio}-${mesStr}`)) {
+      throw new Error(`La jornada del ${marcas.fecha} no pertenece al periodo ${mes}/${anio}`);
+    }
+    if (fechasVistas.has(marcas.fecha)) {
+      throw new Error(`Fecha duplicada en las jornadas del periodo: ${marcas.fecha}`);
+    }
+    fechasVistas.add(marcas.fecha);
+  }
+
   let minutosOrdinariosAcumulados = 0;
 
   for (const marcas of jornadasOrdenadas) {
@@ -137,8 +154,7 @@ export function liquidarPeriodo(input: LiquidarPeriodoInput): ResultadoLiquidaci
   }
 
   // Festivos no trabajados: se acreditan igual, como si se hubiera trabajado.
-  const fechasConJornada = new Set(jornadasOrdenadas.map((j) => j.fecha));
-  const mesStr = String(mes).padStart(2, '0');
+  const fechasConJornada = fechasVistas;
   for (const festivo of festivos) {
     if (!festivo.fecha.startsWith(`${anio}-${mesStr}`)) continue;
     if (fechasConJornada.has(festivo.fecha)) continue;

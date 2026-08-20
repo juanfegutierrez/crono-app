@@ -18,6 +18,11 @@ describe('cuotaMensual', () => {
     // 2028 es bisiesto; feb 2028 cae bajo la tasa de 42h/semana vigente desde jul 2027.
     expect(cuotaMensual(2, 2028)).toBe(168);
   });
+
+  it('rechaza un mes fuera del rango 1-12', () => {
+    expect(() => cuotaMensual(13, 2026)).toThrow(/Mes inválido/);
+    expect(() => cuotaMensual(0, 2026)).toThrow(/Mes inválido/);
+  });
 });
 
 describe('valorFestivoNoTrabajado', () => {

@@ -108,6 +108,53 @@ describe('liquidarPeriodo — festivo no trabajado', () => {
   });
 });
 
+describe('liquidarPeriodo — validación de entrada', () => {
+  it('rechaza una jornada que no pertenece al mes liquidado', () => {
+    expect(() =>
+      liquidarPeriodo({
+        employeeId: 'emp-1',
+        mes: 8,
+        anio: 2026,
+        jornadas: [jornada('2026-09-01', '2026-09-01T07:00:00-05:00', '2026-09-01T15:00:00-05:00')],
+        politica: politicaBase,
+        festivos: [],
+        utcOffsetMinutos: OFFSET_COLOMBIA,
+      })
+    ).toThrow(/no pertenece al periodo 8\/2026/);
+  });
+
+  it('rechaza dos jornadas con la misma fecha', () => {
+    expect(() =>
+      liquidarPeriodo({
+        employeeId: 'emp-1',
+        mes: 8,
+        anio: 2026,
+        jornadas: [
+          jornada('2026-08-03', '2026-08-03T07:00:00-05:00', '2026-08-03T12:00:00-05:00'),
+          jornada('2026-08-03', '2026-08-03T13:00:00-05:00', '2026-08-03T17:00:00-05:00'),
+        ],
+        politica: politicaBase,
+        festivos: [],
+        utcOffsetMinutos: OFFSET_COLOMBIA,
+      })
+    ).toThrow(/Fecha duplicada/);
+  });
+
+  it('rechaza un mes fuera de rango', () => {
+    expect(() =>
+      liquidarPeriodo({
+        employeeId: 'emp-1',
+        mes: 13,
+        anio: 2026,
+        jornadas: [],
+        politica: politicaBase,
+        festivos: [],
+        utcOffsetMinutos: OFFSET_COLOMBIA,
+      })
+    ).toThrow(/Mes inválido/);
+  });
+});
+
 describe('liquidarPeriodo — hora extra por exceso de cuota en día ordinario', () => {
   it('si el acumulado del mes supera la cuota, el exceso se paga como hora extra', () => {
     // Política con cuota muy baja para forzar el exceso: usamos el mes de
