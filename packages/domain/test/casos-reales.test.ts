@@ -39,32 +39,39 @@ describe('caso real: mes bisiesto no distorsiona la cuota', () => {
 
 describe('caso real: almuerzo incompleto no penaliza', () => {
   it('un día con salida a almuerzo pero sin regreso registra la jornada completa', () => {
-    const resultado = liquidarPeriodo(
-      'clinica-fenix',
-      'empleada-1',
-      6,
-      2026,
-      [jornada('2026-06-15', '2026-06-15T07:00:00-05:00', '2026-06-15T15:00:00-05:00', '2026-06-15T12:00:00-05:00')],
-      politicaClinica,
-      [],
-      OFFSET_COLOMBIA
-    );
+    const resultado = liquidarPeriodo({
+      employeeId: 'empleada-1',
+      mes: 6,
+      anio: 2026,
+      jornadas: [
+        jornada(
+          '2026-06-15',
+          '2026-06-15T07:00:00-05:00',
+          '2026-06-15T15:00:00-05:00',
+          '2026-06-15T12:00:00-05:00'
+        ),
+      ],
+      politica: politicaClinica,
+      festivos: [],
+      utcOffsetMinutos: OFFSET_COLOMBIA,
+    });
     expect(resultado.minutos.ordinarioDiurno).toBe(8 * 60);
   });
 });
 
 describe('caso real: festivo trabajado de noche + hora extra dominical', () => {
   it('un turno de 12h en domingo cruzando la frontera nocturna reparte correctamente entre recargo y extra', () => {
-    const resultado = liquidarPeriodo(
-      'cliente-turnos',
-      'empleado-nocturno',
-      8,
-      2026,
-      [jornada('2026-08-02', '2026-08-02T18:00:00-05:00', '2026-08-03T06:00:00-05:00')],
-      { ...politicaClinica, orgId: 'cliente-turnos' },
-      [],
-      OFFSET_COLOMBIA
-    );
+    const resultado = liquidarPeriodo({
+      employeeId: 'empleado-nocturno',
+      mes: 8,
+      anio: 2026,
+      jornadas: [jornada('2026-08-02', '2026-08-02T18:00:00-05:00', '2026-08-03T06:00:00-05:00')],
+      politica: { ...politicaClinica, orgId: 'cliente-turnos' },
+      festivos: [],
+      utcOffsetMinutos: OFFSET_COLOMBIA,
+    });
+    // el orgId del resultado sale de politica.orgId, no de un parámetro aparte
+    expect(resultado.orgId).toBe('cliente-turnos');
     // 1h diurno + 7h nocturno dentro del umbral de 8h, 4h nocturno de exceso
     expect(resultado.minutos.dominicalFestivoDiurno).toBe(60);
     expect(resultado.minutos.dominicalFestivoNocturno).toBe(420);
@@ -75,16 +82,15 @@ describe('caso real: festivo trabajado de noche + hora extra dominical', () => {
 
 describe('caso real: festivo no trabajado se acredita igual', () => {
   it('el 13 y el 20 de julio de 2026 se acreditan aunque nadie fiche', () => {
-    const resultado = liquidarPeriodo(
-      'clinica-fenix',
-      'empleada-1',
-      7,
-      2026,
-      [],
-      politicaClinica,
-      FESTIVOS_COLOMBIA_2026,
-      OFFSET_COLOMBIA
-    );
+    const resultado = liquidarPeriodo({
+      employeeId: 'empleada-1',
+      mes: 7,
+      anio: 2026,
+      jornadas: [],
+      politica: politicaClinica,
+      festivos: FESTIVOS_COLOMBIA_2026,
+      utcOffsetMinutos: OFFSET_COLOMBIA,
+    });
     expect(resultado.minutos.ordinarioDiurno).toBeGreaterThan(0);
   });
 });

@@ -1,5 +1,4 @@
-import type { MarcasJornada, PoliticaLaboral, TasaLaboral } from './types';
-import type { Festivo } from './holidays';
+import type { LiquidarPeriodoInput, TasaLaboral } from './types';
 import { TASAS_COLOMBIA, obtenerTasaVigente } from './labor-rates';
 import { cuotaMensual, valorFestivoNoTrabajado } from './quota';
 import { liquidarJornada } from './liquidate-entry';
@@ -66,17 +65,19 @@ function registroVacio(): Record<Categoria, number> {
   return registro;
 }
 
-export function liquidarPeriodo(
-  orgId: string,
-  employeeId: string,
-  mes: number,
-  anio: number,
-  jornadas: MarcasJornada[],
-  politica: PoliticaLaboral,
-  festivos: Festivo[],
-  utcOffsetMinutos: number,
-  tasas: TasaLaboral[] = TASAS_COLOMBIA
-): ResultadoLiquidacionPeriodo {
+export function liquidarPeriodo(input: LiquidarPeriodoInput): ResultadoLiquidacionPeriodo {
+  const {
+    employeeId,
+    mes,
+    anio,
+    jornadas,
+    politica,
+    festivos,
+    utcOffsetMinutos,
+    tasas = TASAS_COLOMBIA,
+  } = input;
+  const orgId = politica.orgId;
+
   const cuotaHoras = cuotaMensual(mes, anio, tasas);
   const cuotaMinutosTotal = Math.round(cuotaHoras * 60);
 

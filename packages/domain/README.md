@@ -9,16 +9,16 @@ importarlo.
 ```ts
 import { liquidarPeriodo, TASAS_COLOMBIA, FESTIVOS_COLOMBIA_2026 } from '@crono/domain';
 
-const resultado = liquidarPeriodo(
-  orgId,
+const resultado = liquidarPeriodo({
   employeeId,
   mes,
   anio,
-  jornadasDelMes, // MarcasJornada[]
-  politicaLaboral, // PoliticaLaboral
-  festivosDelPais, // Festivo[]
-  utcOffsetMinutos, // -300 para Colombia
-);
+  jornadas: jornadasDelMes, // MarcasJornada[]
+  politica: politicaLaboral, // PoliticaLaboral — su orgId es el del resultado
+  festivos: festivosDelPais, // Festivo[]
+  utcOffsetMinutos: -300, // -300 para Colombia
+  // tasas: TASAS_COLOMBIA (opcional, es el valor por defecto)
+});
 ```
 
 ## Supuestos y límites de este alcance (F0)

@@ -1,3 +1,5 @@
+import type { Festivo } from './holidays';
+
 export type TipoOrigen = 'web' | 'movil' | 'import';
 export type EstadoJornada = 'borrador' | 'enviado' | 'aprobado';
 
@@ -32,4 +34,19 @@ export interface MarcasJornada {
   salidaAlmuerzo: string | null;
   regresoAlmuerzo: string | null;
   salida: string;
+}
+
+/**
+ * Entrada de `liquidarPeriodo`. El `orgId` del resultado sale de
+ * `politica.orgId` — no se pasa aparte, para que no puedan discrepar.
+ */
+export interface LiquidarPeriodoInput {
+  employeeId: string;
+  mes: number;
+  anio: number;
+  jornadas: MarcasJornada[];
+  politica: PoliticaLaboral;
+  festivos: Festivo[];
+  utcOffsetMinutos: number;
+  tasas?: TasaLaboral[];
 }
