@@ -1,0 +1,2 @@
+-- pgcrypto is not available in PGlite, but gen_random_uuid() should be built-in
+-- in PostgreSQL 13+ and available directly without an extension
