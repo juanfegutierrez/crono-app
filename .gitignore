@@ -6,6 +6,9 @@ node_modules/
 dist/
 .pnpm-store/
 
+# Next.js
+.next/
+
 # Env
 .env
 .env.local
