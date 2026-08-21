@@ -6,9 +6,22 @@ aplicados desde `supabase/migrations`.
 
 ## Desarrollo local
 
-Necesita `apps/web/.env.local` con las credenciales del proyecto real (ver
-`docs/superpowers/plans/2026-08-21-apps-web-auth-organizaciones.md`, Task 1
-Step 3 — no se versiona).
+Necesita `apps/web/.env.local` (no se versiona) con las credenciales del
+proyecto Supabase real, cinco variables:
+
+| Variable | Para qué |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto, la lee el código de la app |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave anónima, la lee el código de la app |
+| `SUPABASE_URL` | La misma URL, solo para el arnés de pruebas |
+| `SUPABASE_ANON_KEY` | La misma clave anónima, solo para el arnés de pruebas |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave de servicio (se salta RLS), solo para el arnés de pruebas |
+
+Las dos `NEXT_PUBLIC_*` son las que consume la app en sí —
+`lib/supabase/client.ts`, `lib/supabase/server.ts` y `middleware.ts`. Las
+tres sin prefijo las lee únicamente Vitest, vía el `loadEnv` de
+`vitest.config.ts`; el servidor de Next no las usa. La clave de servicio
+nunca debe llegar al navegador: por eso no lleva el prefijo `NEXT_PUBLIC_`.
 
 ```bash
 pnpm --filter @crono/web run dev

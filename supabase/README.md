@@ -2,22 +2,26 @@
 
 Esquema de base de datos multiempresa de Crono. Migraciones planas en
 `migrations/`, dirigidas a Supabase — no a un Postgres 15+ cualquiera:
-`0004` y `0007` referencian `auth.users` y todas las políticas RLS llaman a
-`auth.uid()`, que solo existen donde el esquema `auth` de Supabase está
-aprovisionado. Este entorno de desarrollo no tiene el CLI de Supabase ni
-Docker instalados, así que las pruebas (`../test/`) corren contra
-`@electric-sql/pglite`, una build real de Postgres en WASM (que emula lo
-mínimo de `auth` que las políticas necesitan), no una simulación.
+`20260821090004_memberships.sql` y `20260821090007_periods.sql` referencian
+`auth.users`, y todas las políticas RLS llaman a `auth.uid()`, que solo
+existen donde el esquema `auth` de Supabase está aprovisionado. El CLI de
+Supabase sí se usa en este repo (vía `npx supabase`, ver abajo) para
+desplegar contra el proyecto real, pero las pruebas (`../test/`) no
+necesitan Docker ni un Postgres local: corren contra `@electric-sql/pglite`,
+una build real de Postgres en WASM (que emula lo mínimo de `auth` que las
+políticas necesitan), no una simulación.
 
 ## Aplicar en un proyecto Supabase real
 
-`supabase link` exige que exista `supabase/config.toml`, que este repo no
-versiona, así que hay que correr `supabase init` una vez antes:
+`supabase/config.toml` ya está versionado en este repo, así que basta con
+enlazar:
 
 ```bash
-supabase init          # una sola vez: crea supabase/config.toml
 supabase link --project-ref <ref>
 ```
+
+(Un repo nuevo, sin `config.toml`, necesitaría un `supabase init` una sola
+vez antes del `link`. Aquí ya está hecho.)
 
 Los archivos de `migrations/` ya usan el prefijo de timestamp de 14 dígitos
 (`YYYYMMDDHHMMSS_nombre.sql`) que el CLI real espera para resolver el
