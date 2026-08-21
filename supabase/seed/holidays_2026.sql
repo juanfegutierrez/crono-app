@@ -1,0 +1,21 @@
+insert into holidays (pais, fecha, nombre) values
+  ('CO', '2026-01-01', 'Año Nuevo'),
+  ('CO', '2026-01-12', 'Reyes Magos'),
+  ('CO', '2026-03-23', 'San José'),
+  ('CO', '2026-04-02', 'Jueves Santo'),
+  ('CO', '2026-04-03', 'Viernes Santo'),
+  ('CO', '2026-05-01', 'Día del Trabajo'),
+  ('CO', '2026-05-18', 'Ascensión del Señor'),
+  ('CO', '2026-06-08', 'Corpus Christi'),
+  ('CO', '2026-06-15', 'Sagrado Corazón'),
+  ('CO', '2026-06-29', 'San Pedro y San Pablo'),
+  ('CO', '2026-07-13', 'Virgen de Chiquinquirá'),
+  ('CO', '2026-07-20', 'Independencia de Colombia'),
+  ('CO', '2026-08-07', 'Batalla de Boyacá'),
+  ('CO', '2026-08-17', 'Asunción de la Virgen'),
+  ('CO', '2026-10-12', 'Día de la Raza'),
+  ('CO', '2026-11-02', 'Todos los Santos'),
+  ('CO', '2026-11-16', 'Independencia de Cartagena'),
+  ('CO', '2026-12-08', 'Inmaculada Concepción'),
+  ('CO', '2026-12-25', 'Navidad')
+on conflict (pais, fecha) do nothing;
