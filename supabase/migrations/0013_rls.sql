@@ -24,6 +24,12 @@ create or replace function employee_id_propio(target_org uuid) returns uuid
     limit 1
   $$;
 
+create or replace function organizacion_sin_miembros(target_org uuid) returns boolean
+  language sql stable security definer set search_path = public
+  as $$
+    select not exists (select 1 from memberships m2 where m2.org_id = target_org)
+  $$;
+
 -- organizations
 alter table organizations enable row level security;
 create policy organizations_select on organizations for select using (is_member_of(id));
@@ -54,7 +60,7 @@ create policy memberships_insert_self_owner on memberships for insert
   with check (
     user_id = auth.uid()
     and rol = 'owner'
-    and not exists (select 1 from memberships m2 where m2.org_id = memberships.org_id)
+    and organizacion_sin_miembros(org_id)
   );
 create policy memberships_write on memberships for all
   using (has_role_in(org_id, array['owner']))

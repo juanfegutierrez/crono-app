@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { crearBaseDePrueba, comoServicio, comoUsuario, crearUsuario } from './helpers';
 import type { PGlite } from '@electric-sql/pglite';
+import { randomUUID } from 'node:crypto';
 
 let db: PGlite;
 afterEach(async () => {
@@ -165,12 +166,13 @@ describe('arranque: registro propio de una organización nueva', () => {
   it('un usuario recién registrado puede crear su organización y convertirse en su primer owner', async () => {
     db = await crearBaseDePrueba();
     const nuevoUsuario = await crearUsuario(db);
+    // RETURNING no funciona aquí: en el INSERT todavía no hay membresía, así que
+    // organizations_select (que exige is_member_of) bloquea la fila devuelta — por eso
+    // el id se genera en el cliente, no en la base de datos.
+    const orgId = randomUUID();
 
     await comoUsuario(db, nuevoUsuario);
-    const org = await db.query<{ id: string }>(
-      `insert into organizations (nombre) values ('Mi empresa nueva') returning id`
-    );
-    const orgId = org.rows[0].id;
+    await db.query(`insert into organizations (id, nombre) values ($1, 'Mi empresa nueva')`, [orgId]);
 
     await db.query(`insert into memberships (user_id, org_id, rol) values ($1, $2, 'owner')`, [
       nuevoUsuario,
