@@ -61,6 +61,22 @@ describe('los datos sembrados coinciden exactamente con packages/domain', () => 
     });
   });
 
+  it('reaplicar los seeds es idempotente: no duplica filas', async () => {
+    db = await crearBaseDePrueba();
+    await comoServicio(db);
+    const tasas = readFileSync(path.resolve(__dirname, '../seed/labor_rates_co.sql'), 'utf-8');
+    const festivos = readFileSync(path.resolve(__dirname, '../seed/holidays_2026.sql'), 'utf-8');
+    await db.exec(tasas);
+    await db.exec(tasas);
+    await db.exec(festivos);
+    await db.exec(festivos);
+
+    expect((await db.query('select id from labor_rates')).rows).toHaveLength(TASAS_COLOMBIA.length);
+    expect((await db.query(`select fecha from holidays where pais = 'CO'`)).rows).toHaveLength(
+      FESTIVOS_COLOMBIA_2026.length
+    );
+  });
+
   it('holidays sembrada reproduce FESTIVOS_COLOMBIA_2026 fila por fila', async () => {
     db = await crearBaseDePrueba();
     await comoServicio(db);
