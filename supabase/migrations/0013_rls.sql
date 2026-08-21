@@ -34,11 +34,17 @@ create or replace function organizacion_sin_miembros(target_org uuid) returns bo
 alter table organizations enable row level security;
 create policy organizations_select on organizations for select using (is_member_of(id));
 create policy organizations_update on organizations for update using (has_role_in(id, array['owner']));
+-- Nota para quien construya el registro de organizaciones en la API: no uses
+-- `insert into organizations (...) returning id` para el alta — RETURNING exige
+-- que la fila nueva pase organizations_select (is_member_of), pero en el instante
+-- del INSERT no existe membership aún. Genera el id en el cliente/servidor antes del
+-- INSERT (ver patrón en rls.test.ts, arranque de registro propio). Sin este patrón,
+-- RETURNING falla con RLS policy violation aunque el INSERT mismo hubiera tenido éxito.
 -- Cualquier usuario autenticado puede crear una organización nueva: en el
 -- momento del INSERT todavía no existe ninguna membresía que consultar
 -- (es la operación de arranque del registro propio, spec §5). El
 -- aislamiento real empieza en la siguiente política, sobre memberships.
-create policy organizations_insert on organizations for insert with check (true);
+create policy organizations_insert on organizations for insert to authenticated with check (true);
 
 -- employees
 alter table employees enable row level security;
@@ -56,7 +62,12 @@ create policy memberships_select on memberships for select
 -- para convertirse en el primer owner de una organización recién creada
 -- (organizations_insert, arriba). Una vez existe un owner, esta condición
 -- es falsa para cualquiera y memberships_write manda.
-create policy memberships_insert_self_owner on memberships for insert
+-- Nota: organizacion_sin_miembros(org_id) es una función security-definer porque
+-- los subqueries inline en políticas ven la tabla a través del filtro RLS del usuario:
+-- sin security definer, un atacante sin memberships en ninguna org vería cero filas,
+-- haciendo que not exists(...) fuera siempre true. La función ejecuta con permisos
+-- de superusuario, viendo la tabla real sin filtros.
+create policy memberships_insert_self_owner on memberships for insert to authenticated
   with check (
     user_id = auth.uid()
     and rol = 'owner'
@@ -112,7 +123,7 @@ create policy subscriptions_select on subscriptions for select using (has_role_i
 
 -- holidays y labor_rates son globales: cualquier usuario autenticado puede leerlas
 alter table holidays enable row level security;
-create policy holidays_select on holidays for select using (true);
+create policy holidays_select on holidays for select to authenticated using (true);
 
 alter table labor_rates enable row level security;
-create policy labor_rates_select on labor_rates for select using (true);
+create policy labor_rates_select on labor_rates for select to authenticated using (true);
