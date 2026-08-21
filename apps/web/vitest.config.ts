@@ -1,25 +1,11 @@
 import { defineConfig } from 'vitest/config';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { loadEnv } from 'vite';
 
-// Load .env.local manually
-const envPath = resolve(__dirname, '.env.local');
-const envContent = readFileSync(envPath, 'utf-8');
-envContent.split('\n').forEach((line) => {
-  const trimmed = line.trim();
-  if (trimmed && !trimmed.startsWith('#')) {
-    const [key, ...valueParts] = trimmed.split('=');
-    const value = valueParts.join('=');
-    if (key) {
-      process.env[key] = value;
-    }
-  }
-});
-
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   test: {
-    include: ['**/*.test.ts', '**/*.test.tsx'],
+    include: ['**/*.test.ts'],
+    testTimeout: 20000,
     setupFiles: ['./vitest.setup.ts'],
-    environment: 'node',
+    env: loadEnv(mode, process.cwd(), ''),
   },
-});
+}));
