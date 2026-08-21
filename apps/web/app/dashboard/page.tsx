@@ -12,15 +12,18 @@ export default function DashboardPage() {
   const [membresias, setMembresias] = useState<Membresia[] | null>(null);
   const [nombreNuevaOrg, setNombreNuevaOrg] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
 
   async function cargarMe() {
     const respuesta = await fetch('/api/me');
+    const datos = await respuesta.json().catch(() => null);
     if (!respuesta.ok) {
-      setError('No autenticado');
+      // No todo fallo aquí es de autenticación: /api/me también responde 400
+      // si la consulta a la base falla. Se reporta lo que diga el servidor.
+      setError(datos?.error ?? 'No se pudo consultar la sesión');
       return;
     }
-    const datos = await respuesta.json();
-    setMembresias(datos.memberships);
+    setMembresias(datos?.memberships ?? []);
   }
 
   useEffect(() => {
@@ -30,18 +33,25 @@ export default function DashboardPage() {
   async function crearOrganizacion(evento: React.FormEvent) {
     evento.preventDefault();
     setError(null);
-    const respuesta = await fetch('/api/organizations', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre: nombreNuevaOrg }),
-    });
-    if (!respuesta.ok) {
-      const datos = await respuesta.json();
-      setError(datos.error ?? 'Error al crear la organización');
-      return;
+    setEnviando(true);
+    try {
+      const respuesta = await fetch('/api/organizations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre: nombreNuevaOrg }),
+      });
+      if (!respuesta.ok) {
+        // La respuesta puede no ser JSON (una página de error 500 de Next,
+        // por ejemplo), así que el parseo no puede quedar sin proteger.
+        const datos = await respuesta.json().catch(() => null);
+        setError(datos?.error ?? 'Error al crear la organización');
+        return;
+      }
+      setNombreNuevaOrg('');
+      await cargarMe();
+    } finally {
+      setEnviando(false);
     }
-    setNombreNuevaOrg('');
-    await cargarMe();
   }
 
   return (
@@ -64,7 +74,9 @@ export default function DashboardPage() {
             required
           />
         </label>
-        <button type="submit">Crear organización</button>
+        <button type="submit" disabled={enviando}>
+          {enviando ? 'Creando…' : 'Crear organización'}
+        </button>
       </form>
     </main>
   );

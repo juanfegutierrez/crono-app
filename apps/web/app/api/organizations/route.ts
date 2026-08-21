@@ -31,14 +31,18 @@ export async function POST(request: Request) {
     .from('organizations')
     .insert({ id: orgId, nombre });
   if (orgError) {
-    return NextResponse.json({ error: orgError.message }, { status: 400 });
+    // El mensaje crudo de Postgres puede delatar nombres de políticas RLS y
+    // de restricciones: se registra en el servidor y al cliente va uno genérico.
+    console.error('Error al insertar la organización:', orgError);
+    return NextResponse.json({ error: 'No se pudo crear la organización' }, { status: 400 });
   }
 
   const { error: membershipError } = await supabase
     .from('memberships')
     .insert({ user_id: user.id, org_id: orgId, rol: 'owner' });
   if (membershipError) {
-    return NextResponse.json({ error: membershipError.message }, { status: 400 });
+    console.error('Error al insertar la membresía de owner:', membershipError);
+    return NextResponse.json({ error: 'No se pudo crear la organización' }, { status: 400 });
   }
 
   return NextResponse.json({ id: orgId, nombre }, { status: 201 });

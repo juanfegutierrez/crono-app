@@ -16,7 +16,10 @@ export async function GET() {
     .select('org_id, rol, organizations(nombre)')
     .eq('user_id', user.id);
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    // El mensaje crudo de Postgres puede delatar nombres de políticas RLS y
+    // de restricciones: se registra en el servidor y al cliente va uno genérico.
+    console.error('Error al consultar las membresías:', error);
+    return NextResponse.json({ error: 'No se pudo consultar la sesión' }, { status: 400 });
   }
 
   return NextResponse.json({ userId: user.id, email: user.email, memberships });
