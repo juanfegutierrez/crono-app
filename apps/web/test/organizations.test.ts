@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { crearUsuarioDePrueba, borrarUsuarioDePrueba, clienteComoUsuario } from './helpers';
+import {
+  crearUsuarioDePrueba,
+  borrarUsuarioDePrueba,
+  clienteComoUsuario,
+  type UsuarioDePrueba,
+} from './helpers';
 
 describe('crear organización y convertirse en su owner', () => {
   it('un usuario recién registrado crea su organización y su membresía de owner', async () => {
@@ -32,9 +37,14 @@ describe('crear organización y convertirse en su owner', () => {
   });
 
   it('un usuario no puede crear una membresía de owner en una organización ajena ya establecida', async () => {
-    const fundador = await crearUsuarioDePrueba();
-    const intruso = await crearUsuarioDePrueba();
+    // Ambos usuarios se crean dentro del `try` para que, si la segunda
+    // creación falla, el `finally` alcance a limpiar el primero.
+    let fundador: UsuarioDePrueba | undefined;
+    let intruso: UsuarioDePrueba | undefined;
     try {
+      fundador = await crearUsuarioDePrueba();
+      intruso = await crearUsuarioDePrueba();
+
       const clienteFundador = await clienteComoUsuario(fundador.email, fundador.password);
       const orgId = randomUUID();
       await clienteFundador.from('organizations').insert({ id: orgId, nombre: 'Empresa ajena' });
@@ -48,8 +58,8 @@ describe('crear organización y convertirse en su owner', () => {
         .insert({ user_id: intruso.id, org_id: orgId, rol: 'owner' });
       expect(error).not.toBeNull();
     } finally {
-      await borrarUsuarioDePrueba(fundador.id);
-      await borrarUsuarioDePrueba(intruso.id);
+      if (fundador) await borrarUsuarioDePrueba(fundador.id);
+      if (intruso) await borrarUsuarioDePrueba(intruso.id);
     }
   });
 });

@@ -37,9 +37,20 @@ export async function crearUsuarioDePrueba(): Promise<UsuarioDePrueba> {
   return { id: data.user.id, email, password };
 }
 
+/**
+ * Borra el usuario y las organizaciones que creó. El `error` de
+ * `deleteUser` se revisa a propósito: no lanza por su cuenta, así que
+ * ignorarlo dejaba fallar la limpieza en silencio y las pruebas seguían en
+ * verde mientras el proyecto real acumulaba usuarios y organizaciones
+ * huérfanas.
+ */
 export async function borrarUsuarioDePrueba(userId: string): Promise<void> {
   const admin = clienteDeServicio();
-  await admin.auth.admin.deleteUser(userId);
+  await admin.from('organizations').delete().eq('created_by', userId);
+  const { error } = await admin.auth.admin.deleteUser(userId);
+  if (error) {
+    throw new Error(`No se pudo borrar el usuario de prueba ${userId}: ${error.message}`);
+  }
 }
 
 /** Cliente autenticado como ese usuario, con la anon key — el mismo camino que usa la app real. */
