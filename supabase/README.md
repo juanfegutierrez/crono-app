@@ -19,11 +19,9 @@ supabase init          # una sola vez: crea supabase/config.toml
 supabase link --project-ref <ref>
 ```
 
-Antes de `supabase db push`: el CLI real resuelve las migraciones por un
-prefijo de timestamp de 14 dígitos (`YYYYMMDDHHMMSS_nombre.sql`), no por la
-numeración `000N_nombre.sql` que usa este repo. Hay que renombrar los
-archivos de `migrations/` a ese formato (conservando el orden) para manejar
-el historial con el CLI; si no, aplícalos a mano con `psql` en orden.
+Los archivos de `migrations/` ya usan el prefijo de timestamp de 14 dígitos
+(`YYYYMMDDHHMMSS_nombre.sql`) que el CLI real espera para resolver el
+historial, así que `supabase db push` los toma directo, en orden:
 
 ```bash
 supabase db push

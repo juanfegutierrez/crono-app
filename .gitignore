@@ -10,6 +10,10 @@ dist/
 .env
 .env.local
 
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+
 # OS
 .DS_Store
 Thumbs.db
