@@ -5,13 +5,15 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@crono/domain": "workspace:*"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.12",
+    "@types/node": "^26.2.0",
     "typescript": "^5.9.0",
     "vitest": "^2.1.0"
   }

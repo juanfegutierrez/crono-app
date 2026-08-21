@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@9.12.0",
   "scripts": {
-    "test": "pnpm --filter @crono/domain test",
-    "typecheck": "pnpm --filter @crono/domain typecheck"
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
   }
 }

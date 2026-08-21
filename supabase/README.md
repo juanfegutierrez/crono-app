@@ -1,23 +1,44 @@
 # supabase/
 
 Esquema de base de datos multiempresa de Crono. Migraciones planas en
-`migrations/`, aplicables a cualquier proyecto Supabase/Postgres 15+ — este
-entorno de desarrollo no tiene el CLI de Supabase ni Docker instalados, así
-que las pruebas (`../test/`) corren contra `@electric-sql/pglite`, una build
-real de Postgres en WASM, no una simulación.
+`migrations/`, dirigidas a Supabase — no a un Postgres 15+ cualquiera:
+`0004` y `0007` referencian `auth.users` y todas las políticas RLS llaman a
+`auth.uid()`, que solo existen donde el esquema `auth` de Supabase está
+aprovisionado. Este entorno de desarrollo no tiene el CLI de Supabase ni
+Docker instalados, así que las pruebas (`../test/`) corren contra
+`@electric-sql/pglite`, una build real de Postgres en WASM (que emula lo
+mínimo de `auth` que las políticas necesitan), no una simulación.
 
 ## Aplicar en un proyecto Supabase real
 
+`supabase link` exige que exista `supabase/config.toml`, que este repo no
+versiona, así que hay que correr `supabase init` una vez antes:
+
 ```bash
+supabase init          # una sola vez: crea supabase/config.toml
 supabase link --project-ref <ref>
+```
+
+Antes de `supabase db push`: el CLI real resuelve las migraciones por un
+prefijo de timestamp de 14 dígitos (`YYYYMMDDHHMMSS_nombre.sql`), no por la
+numeración `000N_nombre.sql` que usa este repo. Hay que renombrar los
+archivos de `migrations/` a ese formato (conservando el orden) para manejar
+el historial con el CLI; si no, aplícalos a mano con `psql` en orden.
+
+```bash
 supabase db push
 psql "$DATABASE_URL" -f seed/holidays_2026.sql
 psql "$DATABASE_URL" -f seed/labor_rates_co.sql
 ```
 
-(O renombrar los archivos de `migrations/` al formato de timestamp que
-espera `supabase db push` si se prefiere manejar el historial con el CLI
-en vez de aplicarlos a mano.)
+Los dos seeds son idempotentes (`on conflict ... do nothing`): reaplicarlos
+no duplica filas.
+
+## Correr las pruebas
+
+```bash
+pnpm --filter @crono/db-test test
+```
 
 ## RLS
 
