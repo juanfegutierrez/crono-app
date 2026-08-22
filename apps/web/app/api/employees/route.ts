@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     .eq('org_id', orgId)
     .order('nombre');
   if (error) {
-    console.error('Error listando empleados:', error.message);
+    console.error('Error listando empleados:', error);
     return NextResponse.json({ error: 'No se pudo consultar los empleados' }, { status: 400 });
   }
 
