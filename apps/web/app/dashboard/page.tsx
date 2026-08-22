@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 interface Membresia {
   org_id: string;
@@ -9,6 +10,7 @@ interface Membresia {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [membresias, setMembresias] = useState<Membresia[] | null>(null);
   const [nombreNuevaOrg, setNombreNuevaOrg] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +25,13 @@ export default function DashboardPage() {
       setError(datos?.error ?? 'No se pudo consultar la sesión');
       return;
     }
-    setMembresias(datos?.memberships ?? []);
+    const lista: Membresia[] = datos?.memberships ?? [];
+    const esGestor = lista.some((m) => m.rol === 'owner' || m.rol === 'admin');
+    if (!esGestor) {
+      router.push('/bienvenida');
+      return;
+    }
+    setMembresias(lista);
   }
 
   useEffect(() => {
