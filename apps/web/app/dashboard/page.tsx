@@ -61,7 +61,8 @@ export default function DashboardPage() {
       <ul>
         {membresias?.map((m) => (
           <li key={m.org_id}>
-            {m.organizations?.nombre} — {m.rol}
+            {m.organizations?.nombre} — {m.rol}{' '}
+            <a href={`/dashboard/empleados/${m.org_id}`}>Ver empleados</a>
           </li>
         ))}
       </ul>
