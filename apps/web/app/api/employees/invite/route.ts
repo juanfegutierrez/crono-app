@@ -81,9 +81,16 @@ export async function POST(request: Request) {
   if (usuarioExistente) {
     invitedUserId = usuarioExistente.id;
   } else {
+    // El enlace del correo apunta al endpoint /auth/v1/verify del propio
+    // Supabase, no a esta app: allí se verifica el token server-side y desde
+    // allí se redirige a este `redirectTo` con la sesión ya creada, en el
+    // fragmento de la URL (#access_token=...). inviteUserByEmail no soporta
+    // PKCE (el navegador que invita no es el que acepta), así que no hay
+    // ningún `?token_hash=` que esta app pueda verificar por su cuenta: el
+    // destino correcto es directamente la página que pide la contraseña.
     const { data: inviteData, error: inviteError } = await admin.auth.admin.inviteUserByEmail(
       email,
-      { redirectTo: `${origin}/auth/confirm` }
+      { redirectTo: `${origin}/aceptar-invitacion` }
     );
     if (inviteError || !inviteData.user) {
       console.error('Error invitando usuario:', inviteError);
