@@ -5,6 +5,7 @@ import { crearClienteAdmin } from '@/lib/supabase/admin';
 
 export async function POST(request: Request) {
   const supabase = await crearClienteServidor();
+  const { origin } = new URL(request.url);
   const {
     data: { user },
     error: authError,
@@ -80,7 +81,10 @@ export async function POST(request: Request) {
   if (usuarioExistente) {
     invitedUserId = usuarioExistente.id;
   } else {
-    const { data: inviteData, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email);
+    const { data: inviteData, error: inviteError } = await admin.auth.admin.inviteUserByEmail(
+      email,
+      { redirectTo: `${origin}/auth/confirm` }
+    );
     if (inviteError || !inviteData.user) {
       console.error('Error invitando usuario:', inviteError);
       // El registro de employees ya quedó creado y no se revierte
