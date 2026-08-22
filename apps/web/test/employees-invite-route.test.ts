@@ -143,4 +143,78 @@ describe('POST /api/employees/invite (handler real)', () => {
       if (existente) await borrarUsuarioDePrueba(existente.id);
     }
   });
+
+  it('invitar un correo nuevo llama a inviteUserByEmail con el redirectTo correcto', async () => {
+    // Solo se mockea `@/lib/supabase/admin` — la sesión real, el INSERT
+    // real de employees, y el listUsers() real que descarta "ya tiene
+    // cuenta" siguen intactos. Esto es lo único en el archivo que puede
+    // detectar una regresión si `redirectTo` cambia, se revierte, o la
+    // extracción de `origin` se rompe: la otra prueba de "correo nuevo"
+    // de este archivo usa a propósito un correo que YA tiene cuenta, para
+    // ejercitar la rama de reutilización, así que nunca llega a invocar
+    // inviteUserByEmail.
+    let owner: UsuarioDePrueba | undefined;
+    let cuentaInvitada: UsuarioDePrueba | undefined;
+    try {
+      owner = await crearUsuarioDePrueba();
+      // Cuenta real de auth que hace de "invitado": su id es lo que el
+      // mock de inviteUserByEmail devuelve, para que el INSERT real de
+      // memberships (user_id -> auth.users(id) por FK) no falle. Su
+      // propio email no es el que se está invitando — eso lo cubre
+      // `correoNuevo`, que nunca se registra como cuenta de auth.
+      cuentaInvitada = await crearUsuarioDePrueba();
+
+      const inviteUserByEmail = vi.fn(async (email: string) => ({
+        data: { user: { id: cuentaInvitada!.id, email } },
+        error: null,
+      }));
+      vi.doMock('@/lib/supabase/admin', () => ({
+        crearClienteAdmin: () => ({
+          auth: {
+            admin: {
+              listUsers: async () => ({ data: { users: [] }, error: null }),
+              inviteUserByEmail,
+            },
+          },
+        }),
+      }));
+      vi.resetModules();
+      const { POST: postConAdminMockeado } = await import('../app/api/employees/invite/route');
+
+      const clienteOwner = await clienteComoUsuario(owner.email, owner.password);
+      const orgId = randomUUID();
+      await clienteOwner.from('organizations').insert({ id: orgId, nombre: 'Empresa que invita' });
+      await clienteOwner.from('memberships').insert({ user_id: owner.id, org_id: orgId, rol: 'owner' });
+
+      const correoNuevo = `nunca-visto-${randomUUID()}@crono-test.local`;
+      await iniciarSesionEnCookieJar(owner.email, owner.password);
+      const response = await postConAdminMockeado(
+        peticionInvitar({ email: correoNuevo, nombre: 'Persona nueva', orgId })
+      );
+
+      expect(response.status).toBe(201);
+      const cuerpo = await response.json();
+      expect(cuerpo.email).toBe(correoNuevo);
+
+      expect(inviteUserByEmail).toHaveBeenCalledWith(
+        correoNuevo,
+        { redirectTo: expect.stringContaining('/aceptar-invitacion') }
+      );
+
+      const servicio = clienteDeServicio();
+      const { data: membresia, error } = await servicio
+        .from('memberships')
+        .select('user_id, rol, employee_id')
+        .eq('org_id', orgId)
+        .eq('user_id', cuentaInvitada.id)
+        .single();
+      expect(error).toBeNull();
+      expect(membresia).toMatchObject({ user_id: cuentaInvitada.id, rol: 'empleado', employee_id: cuerpo.id });
+    } finally {
+      vi.doUnmock('@/lib/supabase/admin');
+      vi.resetModules();
+      if (owner) await borrarUsuarioDePrueba(owner.id);
+      if (cuentaInvitada) await borrarUsuarioDePrueba(cuentaInvitada.id);
+    }
+  });
 });
