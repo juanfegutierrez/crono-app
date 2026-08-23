@@ -78,6 +78,21 @@ export async function PUT(request: Request) {
     );
   }
 
+  // Validar que el empleado pertenece a la organización (evitar crear filas
+  // de time_entries con employee_id de otra org)
+  const { data: empleadoDelOrg } = await supabase
+    .from('employees')
+    .select('id')
+    .eq('id', employeeId)
+    .eq('org_id', orgId)
+    .maybeSingle();
+  if (!empleadoDelOrg) {
+    return NextResponse.json(
+      { error: 'El empleado no pertenece a esta organización' },
+      { status: 400 }
+    );
+  }
+
   const ingreso = typeof body?.ingreso === 'string' ? body.ingreso : null;
   const salidaAlmuerzo = typeof body?.salidaAlmuerzo === 'string' ? body.salidaAlmuerzo : null;
   const regresoAlmuerzo = typeof body?.regresoAlmuerzo === 'string' ? body.regresoAlmuerzo : null;

@@ -195,4 +195,56 @@ describe('PUT /api/time-entries (handler real)', () => {
       if (empleadoUsuario) await borrarUsuarioDePrueba(empleadoUsuario.id);
     }
   });
+
+  it('un owner de Org A no puede corregir un fichaje para un empleado de Org B', async () => {
+    let ownerOrgA: UsuarioDePrueba | undefined;
+    let ownerOrgB: UsuarioDePrueba | undefined;
+    const servicio = clienteDeServicio();
+    try {
+      ownerOrgA = await crearUsuarioDePrueba();
+      ownerOrgB = await crearUsuarioDePrueba();
+
+      const clienteOwnerA = await clienteComoUsuario(ownerOrgA.email, ownerOrgA.password);
+      const clienteOwnerB = await clienteComoUsuario(ownerOrgB.email, ownerOrgB.password);
+
+      // Crear Org A y su owner
+      const orgIdA = randomUUID();
+      await clienteOwnerA.from('organizations').insert({ id: orgIdA, nombre: 'Organización A' });
+      await clienteOwnerA.from('memberships').insert({ user_id: ownerOrgA.id, org_id: orgIdA, rol: 'owner' });
+
+      // Crear Org B, su owner, y un empleado
+      const orgIdB = randomUUID();
+      await clienteOwnerB.from('organizations').insert({ id: orgIdB, nombre: 'Organización B' });
+      await clienteOwnerB.from('memberships').insert({ user_id: ownerOrgB.id, org_id: orgIdB, rol: 'owner' });
+      const employeeIdB = randomUUID();
+      await clienteOwnerB.from('employees').insert({ id: employeeIdB, org_id: orgIdB, nombre: 'Empleada de B' });
+
+      // El owner de A intenta corregir un fichaje para el empleado de B, utilizando orgId de A
+      await iniciarSesionEnCookieJar(ownerOrgA.email, ownerOrgA.password);
+
+      const respuesta = await PUT(
+        peticionCorregir({
+          orgId: orgIdA,
+          employeeId: employeeIdB,
+          fecha: '2026-08-10',
+          ingreso: '2026-08-10T07:00:00-05:00',
+          salidaAlmuerzo: null,
+          regresoAlmuerzo: null,
+          salida: '2026-08-10T16:00:00-05:00',
+        })
+      );
+      expect(respuesta.status).toBe(400);
+
+      // Verificar que no se creó ninguna fila de time_entries
+      const { data: filas } = await servicio
+        .from('time_entries')
+        .select('id')
+        .eq('employee_id', employeeIdB)
+        .eq('fecha', '2026-08-10');
+      expect(filas).toHaveLength(0);
+    } finally {
+      if (ownerOrgA) await borrarUsuarioDePrueba(ownerOrgA.id);
+      if (ownerOrgB) await borrarUsuarioDePrueba(ownerOrgB.id);
+    }
+  });
 });
