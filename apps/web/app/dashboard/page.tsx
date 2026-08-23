@@ -13,6 +13,9 @@ export default function DashboardPage() {
   const router = useRouter();
   const [membresias, setMembresias] = useState<Membresia[] | null>(null);
   const [nombreNuevaOrg, setNombreNuevaOrg] = useState('');
+  const [salarioMensual, setSalarioMensual] = useState('');
+  const [diasSemana, setDiasSemana] = useState('6');
+  const [descuentoAlmuerzo, setDescuentoAlmuerzo] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -46,7 +49,12 @@ export default function DashboardPage() {
       const respuesta = await fetch('/api/organizations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre: nombreNuevaOrg }),
+        body: JSON.stringify({
+          nombre: nombreNuevaOrg,
+          salarioMensual: Number(salarioMensual),
+          diasSemana: Number(diasSemana),
+          descuentoAlmuerzo,
+        }),
       });
       if (!respuesta.ok) {
         // La respuesta puede no ser JSON (una página de error 500 de Next,
@@ -56,6 +64,9 @@ export default function DashboardPage() {
         return;
       }
       setNombreNuevaOrg('');
+      setSalarioMensual('');
+      setDiasSemana('6');
+      setDescuentoAlmuerzo(true);
       await cargarMe();
     } finally {
       setEnviando(false);
@@ -82,6 +93,35 @@ export default function DashboardPage() {
             onChange={(e) => setNombreNuevaOrg(e.target.value)}
             required
           />
+        </label>
+        <label>
+          Salario mensual (pesos)
+          <input
+            type="number"
+            min="1"
+            value={salarioMensual}
+            onChange={(e) => setSalarioMensual(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Días laborales por semana
+          <input
+            type="number"
+            min="1"
+            max="7"
+            value={diasSemana}
+            onChange={(e) => setDiasSemana(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={descuentoAlmuerzo}
+            onChange={(e) => setDescuentoAlmuerzo(e.target.checked)}
+          />
+          Descontar la hora de almuerzo
         </label>
         <button type="submit" disabled={enviando}>
           {enviando ? 'Creando…' : 'Crear organización'}
