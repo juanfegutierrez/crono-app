@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 
 interface Empleado {
@@ -28,8 +28,27 @@ interface ResultadoCierre {
   diasIncompletos: string[];
 }
 
+interface Fichaje {
+  id: string;
+  org_id: string;
+  employee_id: string;
+  fecha: string;
+  ingreso: string | null;
+  salida_almuerzo: string | null;
+  regreso_almuerzo: string | null;
+  salida: string | null;
+  origen: string;
+  estado: string;
+}
+
 function conOffsetColombia(valor: string): string | null {
   return valor ? `${valor}:00-05:00` : null;
+}
+
+function isoADatetimeLocal(isoString: string | null): string {
+  if (!isoString) return '';
+  // ISO format is YYYY-MM-DDTHH:mm:ss-05:00; extract YYYY-MM-DDTHH:mm
+  return isoString.slice(0, 16);
 }
 
 export default function PeriodosPage() {
@@ -41,6 +60,7 @@ export default function PeriodosPage() {
   const [anio, setAnio] = useState(hoy.getUTCFullYear());
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
   const [resumenes, setResumenes] = useState<Resumen[]>([]);
+  const [fichajes, setFichajes] = useState<Fichaje[]>([]);
   const [resultadosCierre, setResultadosCierre] = useState<ResultadoCierre[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -57,20 +77,22 @@ export default function PeriodosPage() {
   async function cargarDatos() {
     setError(null);
     setCargando(true);
-    setResultadosCierre(null);
     try {
-      const [respuestaEmpleados, respuestaPeriodo] = await Promise.all([
+      const [respuestaEmpleados, respuestaPeriodo, respuestaFichajes] = await Promise.all([
         fetch(`/api/employees?orgId=${orgId}`),
         fetch(`/api/periods?orgId=${orgId}&mes=${mes}&anio=${anio}`),
+        fetch(`/api/time-entries?orgId=${orgId}&mes=${mes}&anio=${anio}`),
       ]);
       const datosEmpleados = await respuestaEmpleados.json().catch(() => null);
       const datosPeriodo = await respuestaPeriodo.json().catch(() => null);
-      if (!respuestaEmpleados.ok || !respuestaPeriodo.ok) {
-        setError(datosEmpleados?.error ?? datosPeriodo?.error ?? 'No se pudo cargar el periodo');
+      const datosFichajes = await respuestaFichajes.json().catch(() => null);
+      if (!respuestaEmpleados.ok || !respuestaPeriodo.ok || !respuestaFichajes.ok) {
+        setError(datosEmpleados?.error ?? datosPeriodo?.error ?? datosFichajes?.error ?? 'No se pudo cargar el periodo');
         return;
       }
       setEmpleados(datosEmpleados?.employees ?? []);
       setResumenes(datosPeriodo?.resumenes ?? []);
+      setFichajes(datosFichajes?.entries ?? []);
     } finally {
       setCargando(false);
     }
@@ -130,6 +152,25 @@ export default function PeriodosPage() {
     }
   }
 
+  useEffect(() => {
+    if (empleadoIdEdicion && fechaEdicion) {
+      const fichaje = fichajes.find(
+        (f) => f.employee_id === empleadoIdEdicion && f.fecha === fechaEdicion
+      );
+      if (fichaje) {
+        setIngresoEdicion(isoADatetimeLocal(fichaje.ingreso));
+        setSalidaAlmuerzoEdicion(isoADatetimeLocal(fichaje.salida_almuerzo));
+        setRegresoAlmuerzoEdicion(isoADatetimeLocal(fichaje.regreso_almuerzo));
+        setSalidaEdicion(isoADatetimeLocal(fichaje.salida));
+      } else {
+        setIngresoEdicion('');
+        setSalidaAlmuerzoEdicion('');
+        setRegresoAlmuerzoEdicion('');
+        setSalidaEdicion('');
+      }
+    }
+  }, [empleadoIdEdicion, fechaEdicion, fichajes]);
+
   return (
     <main>
       <h1>Periodos</h1>
@@ -148,7 +189,13 @@ export default function PeriodosPage() {
         Año
         <input type="number" value={anio} onChange={(e) => setAnio(Number(e.target.value))} />
       </label>
-      <button onClick={cargarDatos} disabled={cargando}>
+      <button
+        onClick={() => {
+          setResultadosCierre(null);
+          cargarDatos();
+        }}
+        disabled={cargando}
+      >
         {cargando ? 'Cargando…' : 'Cargar periodo'}
       </button>
 
