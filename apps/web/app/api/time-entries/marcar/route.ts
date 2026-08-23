@@ -65,6 +65,9 @@ export async function POST(request: Request) {
     .eq('user_id', user.id)
     .eq('org_id', orgId)
     .maybeSingle();
+  if (membresiaError) {
+    console.error('Error consultando la membresía del empleado:', membresiaError);
+  }
   if (membresiaError || !membresia?.employee_id) {
     return NextResponse.json(
       { error: 'No tienes un registro de empleado en esta organización' },
