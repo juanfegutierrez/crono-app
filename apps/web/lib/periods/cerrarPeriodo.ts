@@ -49,14 +49,20 @@ export async function cerrarPeriodo(
   anio: number,
   actorId: string
 ): Promise<ResultadoCierrePeriodo[]> {
+  const { desde, hasta } = primerYUltimoDia(mes, anio);
+
   const { data: politicaFila, error: politicaError } = await supabase
     .from('work_policies')
     .select('dias_semana, descuento_almuerzo, valor_hora_ordinaria, vigente_desde, vigente_hasta')
     .eq('org_id', orgId)
+    .lte('vigente_desde', hasta)
     .order('vigente_desde', { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (politicaError || !politicaFila) {
+  if (politicaError) {
+    throw new Error('No se pudo consultar la política laboral de la organización', { cause: politicaError });
+  }
+  if (!politicaFila) {
     throw new Error('La organización no tiene una política laboral configurada');
   }
   const politica: PoliticaLaboral = {
@@ -68,8 +74,6 @@ export async function cerrarPeriodo(
     valorHoraOrdinaria: politicaFila.valor_hora_ordinaria,
   };
 
-  const { desde, hasta } = primerYUltimoDia(mes, anio);
-
   const { data: festivosFilas, error: festivosError } = await supabase
     .from('holidays')
     .select('pais, fecha, nombre')
@@ -77,7 +81,7 @@ export async function cerrarPeriodo(
     .gte('fecha', desde)
     .lte('fecha', hasta);
   if (festivosError) {
-    throw new Error('No se pudieron consultar los festivos del periodo');
+    throw new Error('No se pudieron consultar los festivos del periodo', { cause: festivosError });
   }
   const festivos: Festivo[] = (festivosFilas ?? []).map((f) => ({
     pais: f.pais,
@@ -91,7 +95,7 @@ export async function cerrarPeriodo(
     .eq('org_id', orgId)
     .eq('activo', true);
   if (empleadosError) {
-    throw new Error('No se pudieron consultar los empleados de la organización');
+    throw new Error('No se pudieron consultar los empleados de la organización', { cause: empleadosError });
   }
 
   const resultados: ResultadoCierrePeriodo[] = [];
@@ -104,7 +108,7 @@ export async function cerrarPeriodo(
       .gte('fecha', desde)
       .lte('fecha', hasta);
     if (filasError) {
-      throw new Error(`No se pudieron consultar los fichajes del empleado ${empleado.id}`);
+      throw new Error(`No se pudieron consultar los fichajes del empleado ${empleado.id}`, { cause: filasError });
     }
 
     const jornadas: MarcasJornada[] = [];
@@ -144,6 +148,7 @@ export async function cerrarPeriodo(
     resultados.push({ employeeId: empleado.id, resultado, diasIncompletos });
   }
 
+  // Step 1: Upsert the period WITHOUT marking it as closed yet
   const { data: periodoFila, error: periodoError } = await supabase
     .from('periods')
     .upsert(
@@ -151,18 +156,17 @@ export async function cerrarPeriodo(
         org_id: orgId,
         mes,
         anio,
-        estado: 'cerrado',
-        cerrado_por: actorId,
-        cerrado_en: new Date().toISOString(),
+        // Keep current estado if updating, default to 'abierto' if new
       },
       { onConflict: 'org_id,mes,anio' }
     )
     .select('id')
     .single();
   if (periodoError || !periodoFila) {
-    throw new Error('No se pudo registrar el cierre del periodo');
+    throw new Error('No se pudo registrar el cierre del periodo', { cause: periodoError });
   }
 
+  // Step 2: Write all period_summaries
   for (const { employeeId, resultado } of resultados) {
     const { error: resumenError } = await supabase.from('period_summaries').upsert(
       {
@@ -176,8 +180,21 @@ export async function cerrarPeriodo(
       { onConflict: 'employee_id,period_id' }
     );
     if (resumenError) {
-      throw new Error(`No se pudo guardar el resumen del empleado ${employeeId}`);
+      throw new Error(`No se pudo guardar el resumen del empleado ${employeeId}`, { cause: resumenError });
     }
+  }
+
+  // Step 3: Only after ALL summaries succeed, mark the period as closed
+  const { error: cierreError } = await supabase
+    .from('periods')
+    .update({
+      estado: 'cerrado',
+      cerrado_por: actorId,
+      cerrado_en: new Date().toISOString(),
+    })
+    .eq('id', periodoFila.id);
+  if (cierreError) {
+    throw new Error('No se pudo marcar el cierre del periodo', { cause: cierreError });
   }
 
   return resultados;

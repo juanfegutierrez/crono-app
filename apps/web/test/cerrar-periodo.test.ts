@@ -48,7 +48,12 @@ describe('cerrarPeriodo', () => {
       const [resultadoEmpleado] = resultados;
       expect(resultadoEmpleado.employeeId).toBe(employeeId);
       expect(resultadoEmpleado.diasIncompletos).toEqual(['2026-08-04']);
-      expect(resultadoEmpleado.resultado.valorPesos.total).toBeGreaterThan(0);
+      // 480 minutos trabajados (07:00-12:00 + 13:00-16:00 con descuento almuerzo) = 80000 pesos
+      // 2 festivos (2026-08-07, 2026-08-17) creditados por motor = 140000 pesos
+      // Total esperado: 220000 pesos
+      expect(resultadoEmpleado.resultado.valorPesos.total).toBe(220000);
+      expect(resultadoEmpleado.resultado.minutos.ordinarioDiurno).toBe(1320); // 480 trabajados + 2×420 festivos
+      expect(resultadoEmpleado.resultado.cuotaHoras).toBe(168);
 
       const { data: periodo } = await servicio
         .from('periods')
@@ -119,10 +124,14 @@ describe('cerrarPeriodo', () => {
 
       const { data: resumenes } = await servicio
         .from('period_summaries')
-        .select('id')
+        .select('valor_pesos')
         .eq('org_id', orgId)
         .eq('employee_id', employeeId);
       expect(resumenes).toHaveLength(1);
+      // Tras corregir salida de 15:00 a 16:00: 540 minutos trabajados (07:00-16:00) = 90000 pesos
+      // Más 2 festivos creditados = 140000 pesos
+      // Total esperado tras corrección: 230000 pesos
+      expect(resumenes?.[0]?.valor_pesos?.total).toBe(230000);
     } finally {
       if (owner) await borrarUsuarioDePrueba(owner.id);
     }
