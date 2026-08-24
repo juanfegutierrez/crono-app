@@ -3,9 +3,10 @@ import { crearClienteServidor } from '@/lib/supabase/server';
 
 const OFFSET_COLOMBIA_MINUTOS = -300;
 
-function fechaColombiaDe(isoString: string): string {
-  const local = new Date(new Date(isoString).getTime() + OFFSET_COLOMBIA_MINUTOS * 60000);
-  return local.toISOString().slice(0, 10);
+function fechaColombiaDe(isoString: string): string | null {
+  const instante = new Date(isoString).getTime();
+  if (!Number.isFinite(instante)) return null;
+  return new Date(instante + OFFSET_COLOMBIA_MINUTOS * 60000).toISOString().slice(0, 10);
 }
 
 export async function GET(request: Request) {
