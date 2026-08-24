@@ -45,10 +45,15 @@ function conOffsetColombia(valor: string): string | null {
   return valor ? `${valor}:00-05:00` : null;
 }
 
+const OFFSET_COLOMBIA_MINUTOS = -300;
+
 function isoADatetimeLocal(isoString: string | null): string {
   if (!isoString) return '';
-  // ISO format is YYYY-MM-DDTHH:mm:ss-05:00; extract YYYY-MM-DDTHH:mm
-  return isoString.slice(0, 16);
+  // Postgres/PostgREST devuelve el timestamptz en UTC (+00:00), no en hora de
+  // Colombia — hay que restar las 5 horas antes de extraer YYYY-MM-DDTHH:mm,
+  // igual que fechaHoyColombia() en marcar/route.ts.
+  const local = new Date(new Date(isoString).getTime() + OFFSET_COLOMBIA_MINUTOS * 60000);
+  return local.toISOString().slice(0, 16);
 }
 
 export default function PeriodosPage() {
