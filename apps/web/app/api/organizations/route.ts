@@ -3,6 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { cuotaMensual } from '@crono/domain';
 import { crearClienteServidor } from '@/lib/supabase/server';
 
+const OFFSET_COLOMBIA_MINUTOS = -300;
+
+function fechaHoyColombia(ahora: Date): Date {
+  return new Date(ahora.getTime() + OFFSET_COLOMBIA_MINUTOS * 60000);
+}
+
 export async function POST(request: Request) {
   const supabase = await crearClienteServidor();
   const {
@@ -34,6 +40,26 @@ export async function POST(request: Request) {
     );
   }
 
+  // La cuota mensual la calcula el motor a partir de la ley vigente — no es
+  // un dato de la organización (ver spec §1). El valor de la hora ordinaria
+  // se fija una sola vez, con la cuota del mes de creación en fecha de
+  // Colombia (no UTC — cerca de medianoche esas dos fechas difieren);
+  // cambiar el salario después queda para un plan futuro (no hay ruta de
+  // edición). Se calcula y valida ANTES de insertar nada: no hay ruta de
+  // DELETE sobre organizations, así que una organización creada sin
+  // política laboral quedaría rota para siempre (nunca podría cerrar un
+  // periodo).
+  const hoyColombia = fechaHoyColombia(new Date());
+  const cuota = cuotaMensual(hoyColombia.getUTCMonth() + 1, hoyColombia.getUTCFullYear());
+  const valorHoraOrdinaria = Math.round((salarioMensual / cuota) * 100) / 100;
+  const vigenteDesde = hoyColombia.toISOString().slice(0, 10);
+  if (valorHoraOrdinaria <= 0) {
+    return NextResponse.json(
+      { error: 'El salario mensual es demasiado bajo para calcular una tarifa por hora' },
+      { status: 400 }
+    );
+  }
+
   // El id se genera aquí, en el servidor — nunca se depende de `returning
   // id` sobre `organizations`, porque en el instante del INSERT todavía
   // no existe la membresía que la haría visible bajo RLS.
@@ -55,15 +81,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'No se pudo crear la organización' }, { status: 400 });
   }
 
-  const hoy = new Date();
-  // La cuota mensual la calcula el motor a partir de la ley vigente — no es
-  // un dato de la organización (ver spec §1). El valor de la hora ordinaria
-  // se fija una sola vez, con la cuota del mes de creación; cambiar el
-  // salario después queda para un plan futuro (no hay ruta de edición).
-  const cuota = cuotaMensual(hoy.getUTCMonth() + 1, hoy.getUTCFullYear());
-  const valorHoraOrdinaria = Math.round((salarioMensual / cuota) * 100) / 100;
-  const vigenteDesde = hoy.toISOString().slice(0, 10);
-
   const { error: politicaError } = await supabase.from('work_policies').insert({
     org_id: orgId,
     vigente_desde: vigenteDesde,
@@ -73,7 +90,14 @@ export async function POST(request: Request) {
   });
   if (politicaError) {
     console.error('Error al insertar la política laboral:', politicaError);
-    return NextResponse.json({ error: 'No se pudo crear la organización' }, { status: 400 });
+    return NextResponse.json(
+      {
+        error:
+          'La organización se creó, pero no se pudo configurar su política laboral. Contacta soporte.',
+        id: orgId,
+      },
+      { status: 500 }
+    );
   }
 
   return NextResponse.json({ id: orgId, nombre }, { status: 201 });

@@ -20,10 +20,17 @@ interface Fichaje {
 
 type TipoMarca = 'ingreso' | 'salida_almuerzo' | 'regreso_almuerzo' | 'salida';
 
+const OFFSET_COLOMBIA_MINUTOS = -300;
+
 function fechaHoyColombia(): string {
-  const OFFSET_COLOMBIA_MINUTOS = -300;
   const local = new Date(Date.now() + OFFSET_COLOMBIA_MINUTOS * 60000);
   return local.toISOString().slice(0, 10);
+}
+
+function horaColombia(isoString: string | null | undefined): string {
+  if (!isoString) return '—';
+  const local = new Date(new Date(isoString).getTime() + OFFSET_COLOMBIA_MINUTOS * 60000);
+  return local.toISOString().slice(11, 16);
 }
 
 export default function BienvenidaPage() {
@@ -109,10 +116,10 @@ export default function BienvenidaPage() {
       {orgId && (
         <section>
           <h2>Jornada de hoy</h2>
-          <p>Ingreso: {fichajeHoy?.ingreso ?? '—'}</p>
-          <p>Salida a almuerzo: {fichajeHoy?.salida_almuerzo ?? '—'}</p>
-          <p>Regreso de almuerzo: {fichajeHoy?.regreso_almuerzo ?? '—'}</p>
-          <p>Salida: {fichajeHoy?.salida ?? '—'}</p>
+          <p>Ingreso: {horaColombia(fichajeHoy?.ingreso)}</p>
+          <p>Salida a almuerzo: {horaColombia(fichajeHoy?.salida_almuerzo)}</p>
+          <p>Regreso de almuerzo: {horaColombia(fichajeHoy?.regreso_almuerzo)}</p>
+          <p>Salida: {horaColombia(fichajeHoy?.salida)}</p>
           <button onClick={() => marcar('ingreso')} disabled={marcando || !!fichajeHoy?.ingreso}>
             Marcar ingreso
           </button>

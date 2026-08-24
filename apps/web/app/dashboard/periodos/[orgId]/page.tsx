@@ -152,6 +152,7 @@ export default function PeriodosPage() {
       setSalidaAlmuerzoEdicion('');
       setRegresoAlmuerzoEdicion('');
       setSalidaEdicion('');
+      await cargarDatos();
     } finally {
       setGuardandoEdicion(false);
     }

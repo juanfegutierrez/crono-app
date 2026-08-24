@@ -20,12 +20,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'orgId, mes y anio son obligatorios' }, { status: 400 });
   }
 
-  const { data: membresia } = await supabase
+  const { data: membresia, error: membresiaError } = await supabase
     .from('memberships')
     .select('rol')
     .eq('user_id', user.id)
     .eq('org_id', orgId)
     .maybeSingle();
+  if (membresiaError) {
+    console.error('Error consultando la membresía del solicitante:', membresiaError);
+  }
   if (!membresia || !['owner', 'admin'].includes(membresia.rol)) {
     return NextResponse.json(
       { error: 'No tienes permiso para cerrar periodos en esta organización' },
