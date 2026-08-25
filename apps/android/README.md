@@ -1,0 +1,63 @@
+# Crono — App Android (empleado)
+
+App nativa Kotlin + Jetpack Compose para que un empleado fiche su jornada
+desde el celular. Solo cubre el flujo de empleado — el panel de
+administrador sigue siendo la web (`apps/web`). Ver
+`docs/superpowers/specs/2026-08-20-crono-android-app-design.md` y su
+actualización del 2026-08-25 para el diseño completo.
+
+## Requisitos
+
+- Android Studio (o el SDK de Android instalado por separado) con las
+  plataformas 26+ y, idealmente, 36.
+- JDK 17 (el que trae empaquetado Android Studio sirve).
+
+## Abrir el proyecto
+
+Abre la carpeta `apps/android/` directamente en Android Studio — **no**
+la raíz del repo. Este proyecto Gradle es independiente del workspace de
+pnpm (ver estructura de carpetas en el diseño original, §5).
+
+## Correr contra el backend local
+
+La app apunta por defecto a `http://10.0.2.2:3000` (`CRONO_BASE_URL` en
+`app/src/main/java/com/crono/app/data/CronoApiClient.kt`), el alias que
+usa el emulador de Android para llegar al `localhost` de la máquina host.
+Antes de correr la app en el emulador:
+
+1. `pnpm --filter @crono/web dev` desde la raíz del repo (backend en
+   `http://localhost:3000`).
+2. Correr la app Android en el emulador (nunca en un celular físico
+   contra `10.0.2.2` — ese alias solo existe dentro del emulador).
+
+Para apuntar a un backend desplegado (Vercel), cambiar `CRONO_BASE_URL`
+a la URL real (HTTPS) — con HTTPS no hace falta el permiso de tráfico
+sin cifrar que hoy tiene la app solo para las pruebas locales por HTTP.
+
+## Qué NO tiene todavía (a propósito)
+
+- **Cola local para reintentar un fichaje fallido por señal.** Si
+  `POST /marcar` falla, la app muestra el error y el empleado reintenta
+  a mano — igual que la web hoy. Queda para un plan aparte (ver diseño
+  actualizado, §6).
+- **Renovación de sesión.** El token de acceso se guarda una vez al
+  iniciar sesión y no se renueva — cuando expire (una hora, por defecto
+  de Supabase), la próxima llamada a la API devolverá 401 y hay que
+  volver a iniciar sesión. Aceptable para un primer recorrido probado
+  con usuarios reales; renovación automática queda para cuando el uso
+  real lo pida.
+- **Recuperar contraseña dentro de la app.** Se remite a la web (ver
+  diseño actualizado, §5) — no hay flujo nativo de "olvidé mi
+  contraseña".
+- **Pruebas de UI de Compose instrumentadas.** El motor de decisiones
+  (habilitar/deshabilitar botones, parseo de respuestas de la API) está
+  cubierto por pruebas unitarias reales (`CronoApiClientTest`,
+  `LoginViewModelTest`); las pruebas de interacción de UI en el
+  emulador quedan para cuando haya más pantallas que justifiquen el
+  esfuerzo de mantenerlas.
+
+## Pruebas
+
+```
+./gradlew testDebugUnitTest
+```
