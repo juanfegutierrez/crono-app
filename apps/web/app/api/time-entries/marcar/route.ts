@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { crearClienteServidor } from '@/lib/supabase/server';
+import { crearClienteMovil, tokenMovilDe } from '@/lib/supabase/mobile';
 import { fechaHoyColombia } from '@/lib/colombia-fecha';
 
 const TIPOS_VALIDOS = ['ingreso', 'salida_almuerzo', 'regreso_almuerzo', 'salida'] as const;
@@ -36,11 +37,12 @@ function validar(tipo: Tipo, actual: EstadoDelDia): string | null {
 }
 
 export async function POST(request: Request) {
-  const supabase = await crearClienteServidor();
+  const tokenMovil = tokenMovilDe(request);
+  const supabase = tokenMovil ? crearClienteMovil(tokenMovil) : await crearClienteServidor();
   const {
     data: { user },
     error: authError,
-  } = await supabase.auth.getUser();
+  } = tokenMovil ? await supabase.auth.getUser(tokenMovil) : await supabase.auth.getUser();
   if (authError || !user) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
   }

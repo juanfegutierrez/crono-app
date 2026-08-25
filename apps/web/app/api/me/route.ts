@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import { crearClienteServidor } from '@/lib/supabase/server';
+import { crearClienteMovil, tokenMovilDe } from '@/lib/supabase/mobile';
 
-export async function GET() {
-  const supabase = await crearClienteServidor();
+export async function GET(request: Request) {
+  const tokenMovil = tokenMovilDe(request);
+  const supabase = tokenMovil ? crearClienteMovil(tokenMovil) : await crearClienteServidor();
   const {
     data: { user },
     error: authError,
-  } = await supabase.auth.getUser();
+  } = tokenMovil ? await supabase.auth.getUser(tokenMovil) : await supabase.auth.getUser();
   if (authError || !user) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
   }
