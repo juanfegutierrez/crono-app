@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createServerClient } from '@supabase/ssr';
 import { cuotaMensual } from '@crono/domain';
+import { fechaHoyColombia } from '../lib/colombia-fecha';
 import { crearUsuarioDePrueba, borrarUsuarioDePrueba, clienteDeServicio } from './helpers';
 import type { UsuarioDePrueba } from './helpers';
 
@@ -53,8 +54,8 @@ describe('POST /api/organizations (con política laboral)', () => {
       owner = await crearUsuarioDePrueba();
       await iniciarSesionEnCookieJar(owner.email, owner.password);
 
-      const hoy = new Date();
-      const cuotaEsperada = cuotaMensual(hoy.getUTCMonth() + 1, hoy.getUTCFullYear());
+      const hoyColombia = new Date(fechaHoyColombia());
+      const cuotaEsperada = cuotaMensual(hoyColombia.getUTCMonth() + 1, hoyColombia.getUTCFullYear());
 
       const respuesta = await POST(
         peticionCrearOrg({

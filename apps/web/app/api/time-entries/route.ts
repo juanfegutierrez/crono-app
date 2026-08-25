@@ -1,13 +1,6 @@
 import { NextResponse } from 'next/server';
 import { crearClienteServidor } from '@/lib/supabase/server';
-
-const OFFSET_COLOMBIA_MINUTOS = -300;
-
-function fechaColombiaDe(isoString: string): string | null {
-  const instante = new Date(isoString).getTime();
-  if (!Number.isFinite(instante)) return null;
-  return new Date(instante + OFFSET_COLOMBIA_MINUTOS * 60000).toISOString().slice(0, 10);
-}
+import { fechaColombiaDe } from '@/lib/colombia-fecha';
 
 export async function GET(request: Request) {
   const supabase = await crearClienteServidor();

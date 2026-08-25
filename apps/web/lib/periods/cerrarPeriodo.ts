@@ -9,8 +9,7 @@ import {
   type PoliticaLaboral,
   type ResultadoLiquidacionPeriodo,
 } from '@crono/domain';
-
-const OFFSET_COLOMBIA_MINUTOS = -300;
+import { OFFSET_COLOMBIA_MINUTOS, primerYUltimoDia } from '@/lib/colombia-fecha';
 
 export interface ResultadoCierrePeriodo {
   employeeId: string;
@@ -24,13 +23,6 @@ interface FilaTimeEntry {
   salida_almuerzo: string | null;
   regreso_almuerzo: string | null;
   salida: string | null;
-}
-
-function primerYUltimoDia(mes: number, anio: number): { desde: string; hasta: string } {
-  const desde = `${anio}-${String(mes).padStart(2, '0')}-01`;
-  const diasEnMes = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
-  const hasta = `${anio}-${String(mes).padStart(2, '0')}-${String(diasEnMes).padStart(2, '0')}`;
-  return { desde, hasta };
 }
 
 /**

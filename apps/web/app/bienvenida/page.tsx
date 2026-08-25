@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { fechaHoyColombia, horaColombia } from '@/lib/colombia-fecha';
 
 interface Membresia {
   org_id: string;
@@ -19,19 +20,6 @@ interface Fichaje {
 }
 
 type TipoMarca = 'ingreso' | 'salida_almuerzo' | 'regreso_almuerzo' | 'salida';
-
-const OFFSET_COLOMBIA_MINUTOS = -300;
-
-function fechaHoyColombia(): string {
-  const local = new Date(Date.now() + OFFSET_COLOMBIA_MINUTOS * 60000);
-  return local.toISOString().slice(0, 10);
-}
-
-function horaColombia(isoString: string | null | undefined): string {
-  if (!isoString) return '—';
-  const local = new Date(new Date(isoString).getTime() + OFFSET_COLOMBIA_MINUTOS * 60000);
-  return local.toISOString().slice(11, 16);
-}
 
 export default function BienvenidaPage() {
   const router = useRouter();

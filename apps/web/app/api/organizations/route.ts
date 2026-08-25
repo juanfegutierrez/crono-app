@@ -2,12 +2,7 @@ import { NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import { cuotaMensual } from '@crono/domain';
 import { crearClienteServidor } from '@/lib/supabase/server';
-
-const OFFSET_COLOMBIA_MINUTOS = -300;
-
-function fechaHoyColombia(ahora: Date): Date {
-  return new Date(ahora.getTime() + OFFSET_COLOMBIA_MINUTOS * 60000);
-}
+import { aInstanteColombia } from '@/lib/colombia-fecha';
 
 export async function POST(request: Request) {
   const supabase = await crearClienteServidor();
@@ -49,7 +44,7 @@ export async function POST(request: Request) {
   // DELETE sobre organizations, así que una organización creada sin
   // política laboral quedaría rota para siempre (nunca podría cerrar un
   // periodo).
-  const hoyColombia = fechaHoyColombia(new Date());
+  const hoyColombia = aInstanteColombia(new Date());
   const cuota = cuotaMensual(hoyColombia.getUTCMonth() + 1, hoyColombia.getUTCFullYear());
   const valorHoraOrdinaria = Math.round((salarioMensual / cuota) * 100) / 100;
   const vigenteDesde = hoyColombia.toISOString().slice(0, 10);

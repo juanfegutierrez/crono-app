@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { crearClienteServidor } from '@/lib/supabase/server';
+import { fechaHoyColombia } from '@/lib/colombia-fecha';
 
-const OFFSET_COLOMBIA_MINUTOS = -300;
 const TIPOS_VALIDOS = ['ingreso', 'salida_almuerzo', 'regreso_almuerzo', 'salida'] as const;
 type Tipo = (typeof TIPOS_VALIDOS)[number];
 
@@ -10,13 +10,6 @@ interface EstadoDelDia {
   salida_almuerzo: string | null;
   regreso_almuerzo: string | null;
   salida: string | null;
-}
-
-function fechaHoyColombia(ahora: Date): string {
-  // El "día" del empleado es el día en Colombia, no el día en UTC — a las
-  // 11pm en Bogotá todavía faltan 5 horas para que cambie el día en UTC.
-  const local = new Date(ahora.getTime() + OFFSET_COLOMBIA_MINUTOS * 60000);
-  return local.toISOString().slice(0, 10);
 }
 
 function validar(tipo: Tipo, actual: EstadoDelDia): string | null {
