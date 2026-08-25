@@ -87,10 +87,17 @@ export async function PUT(request: Request) {
   const hoyColombia = aInstanteColombia(new Date());
   const cuota = cuotaMensual(hoyColombia.getUTCMonth() + 1, hoyColombia.getUTCFullYear());
   const valorHoraOrdinaria = Math.round((salarioMensual / cuota) * 100) / 100;
+  // vigenteDesde siempre es hoy — pero si el mes actual sigue abierto (no
+  // cerrado), cerrarPeriodo() liquida el periodo completo con UNA sola
+  // política, así que un cambio a mitad de mes también re-tarifa
+  // retroactivamente los días ya trabajados este mes, no solo los que
+  // faltan. Es una decisión de producto aceptada (ver el spec de este
+  // plan), no un descuido: solo el mes ya cerrado queda protegido por el
+  // guardia de abajo.
   const vigenteDesde = hoyColombia.toISOString().slice(0, 10);
-  if (valorHoraOrdinaria <= 0) {
+  if (!Number.isFinite(valorHoraOrdinaria) || valorHoraOrdinaria <= 0 || valorHoraOrdinaria > 9999999999.99) {
     return NextResponse.json(
-      { error: 'El salario mensual es demasiado bajo para calcular una tarifa por hora' },
+      { error: 'El salario mensual no da una tarifa por hora válida' },
       { status: 400 }
     );
   }
@@ -129,25 +136,71 @@ export async function PUT(request: Request) {
     console.error('Error consultando la política vigente:', vigenteError);
     return NextResponse.json({ error: 'No se pudo consultar la política vigente' }, { status: 400 });
   }
+
+  // Sin fila vigente: en vez de un callejón sin salida que dejaría la
+  // organización sin política para siempre si algo falló antes (el mismo
+  // tipo de estado irrecuperable que ya se corrigió en
+  // POST /api/organizations), esto se trata como un camino de recuperación
+  // — se inserta una política nueva sin necesidad de cerrar nada.
   if (!politicaVigente) {
-    return NextResponse.json(
-      { error: 'Esta organización no tiene una política laboral configurada' },
-      { status: 400 }
-    );
+    const { data: politicaNueva, error: insertError } = await supabase
+      .from('work_policies')
+      .insert({
+        org_id: orgId,
+        vigente_desde: vigenteDesde,
+        dias_semana: diasSemana,
+        descuento_almuerzo: descuentoAlmuerzo,
+        valor_hora_ordinaria: valorHoraOrdinaria,
+      })
+      .select('vigente_desde, dias_semana, descuento_almuerzo, valor_hora_ordinaria')
+      .single();
+    if (insertError) {
+      console.error('Error insertando la política laboral:', insertError);
+      return NextResponse.json({ error: 'No se pudo guardar la política laboral' }, { status: 400 });
+    }
+    return NextResponse.json(politicaNueva);
   }
 
-  // Si la política vigente se creó hoy mismo (dos ediciones el mismo día),
-  // "ayer" quedaría antes de su propio vigente_desde — un rango invertido.
-  // En ese caso se cierra el mismo día en vez de un día antes.
+  // Editar el mismo día que la política vigente empezó a regir: actualizar
+  // esa misma fila en vez de cerrarla e insertar una nueva. Si no se hiciera
+  // así, dos ediciones el mismo día dejarían dos filas con el mismo
+  // vigente_desde — un empate que cerrarPeriodo no sabe resolver (ordena
+  // solo por vigente_desde, sin desempate ni filtro por vigente_hasta),
+  // pudiendo liquidar un periodo cerrado con la tarifa vieja sin ningún
+  // error. Actualizar en el sitio es seguro exactamente porque
+  // vigente_desde = hoy nunca pudo haber influido en un periodo ya cerrado
+  // (el guardia de arriba ya lo comprobó para el mes actual, y un mes
+  // pasado ya cerrado nunca puede tener vigente_desde = hoy).
+  if (politicaVigente.vigente_desde === vigenteDesde) {
+    const { data: politicaActualizada, error: updateError } = await supabase
+      .from('work_policies')
+      .update({
+        dias_semana: diasSemana,
+        descuento_almuerzo: descuentoAlmuerzo,
+        valor_hora_ordinaria: valorHoraOrdinaria,
+      })
+      .eq('id', politicaVigente.id)
+      .select('vigente_desde, dias_semana, descuento_almuerzo, valor_hora_ordinaria')
+      .single();
+    if (updateError) {
+      console.error('Error actualizando la política laboral:', updateError);
+      return NextResponse.json({ error: 'No se pudo actualizar la política laboral' }, { status: 400 });
+    }
+    return NextResponse.json(politicaActualizada);
+  }
+
+  // Caso normal: la política vigente es de un día anterior a hoy — se
+  // cierra (vigente_hasta = ayer) y se inserta una nueva. Como el caso del
+  // mismo día ya se resolvió arriba, "ayer" siempre es posterior al
+  // vigente_desde de la fila que se está cerrando aquí — no hace falta
+  // ningún ajuste de fechas.
   const ayerColombia = new Date(hoyColombia.getTime() - 24 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 10);
-  const vigenteHastaAnterior =
-    ayerColombia < politicaVigente.vigente_desde ? politicaVigente.vigente_desde : ayerColombia;
 
   const { error: cierreError } = await supabase
     .from('work_policies')
-    .update({ vigente_hasta: vigenteHastaAnterior })
+    .update({ vigente_hasta: ayerColombia })
     .eq('id', politicaVigente.id);
   if (cierreError) {
     console.error('Error cerrando la política vigente:', cierreError);
