@@ -49,6 +49,7 @@ export async function cerrarPeriodo(
     .eq('org_id', orgId)
     .lte('vigente_desde', hasta)
     .order('vigente_desde', { ascending: false })
+    .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (politicaError) {

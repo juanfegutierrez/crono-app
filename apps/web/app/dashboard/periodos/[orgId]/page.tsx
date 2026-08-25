@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { isoADatetimeLocal } from '@/lib/colombia-fecha';
+import { fechaHoyColombia, isoADatetimeLocal } from '@/lib/colombia-fecha';
 
 interface Empleado {
   id: string;
@@ -50,9 +50,9 @@ export default function PeriodosPage() {
   const params = useParams<{ orgId: string }>();
   const orgId = params.orgId;
 
-  const hoy = new Date();
-  const [mes, setMes] = useState(hoy.getUTCMonth() + 1);
-  const [anio, setAnio] = useState(hoy.getUTCFullYear());
+  const [anioHoyColombia, mesHoyColombia] = fechaHoyColombia().split('-').map(Number);
+  const [mes, setMes] = useState(mesHoyColombia);
+  const [anio, setAnio] = useState(anioHoyColombia);
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
   const [resumenes, setResumenes] = useState<Resumen[]>([]);
   const [fichajes, setFichajes] = useState<Fichaje[]>([]);

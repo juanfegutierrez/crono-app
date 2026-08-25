@@ -136,4 +136,55 @@ describe('cerrarPeriodo', () => {
       if (owner) await borrarUsuarioDePrueba(owner.id);
     }
   });
+
+  it('cuando dos políticas empatan en vigente_desde, usa la más reciente (created_at) para desempatar', async () => {
+    let owner: UsuarioDePrueba | undefined;
+    const servicio = clienteDeServicio();
+    try {
+      owner = await crearUsuarioDePrueba();
+      const clienteOwner = await clienteComoUsuario(owner.email, owner.password);
+      const orgId = randomUUID();
+      await clienteOwner.from('organizations').insert({ id: orgId, nombre: 'Empresa con políticas empatadas' });
+      await clienteOwner.from('memberships').insert({ user_id: owner.id, org_id: orgId, rol: 'owner' });
+
+      // Dos políticas con el MISMO vigente_desde (simula el estado que
+      // dejaría una corrección manual en la base o la condición de carrera
+      // ya documentada como riesgo aceptado) — cerrarPeriodo debe usar la
+      // más reciente (created_at), nunca una elegida al azar.
+      await clienteOwner.from('work_policies').insert({
+        org_id: orgId,
+        vigente_desde: '2026-08-01',
+        dias_semana: 6,
+        descuento_almuerzo: true,
+        valor_hora_ordinaria: 10000,
+      });
+      await clienteOwner.from('work_policies').insert({
+        org_id: orgId,
+        vigente_desde: '2026-08-01',
+        dias_semana: 6,
+        descuento_almuerzo: true,
+        valor_hora_ordinaria: 20000,
+      });
+
+      const employeeId = randomUUID();
+      await clienteOwner.from('employees').insert({ id: employeeId, org_id: orgId, nombre: 'Empleada con empate' });
+      await clienteOwner.from('time_entries').insert({
+        org_id: orgId,
+        employee_id: employeeId,
+        fecha: '2026-08-03',
+        ingreso: '2026-08-03T07:00:00-05:00',
+        salida_almuerzo: '2026-08-03T12:00:00-05:00',
+        regreso_almuerzo: '2026-08-03T13:00:00-05:00',
+        salida: '2026-08-03T16:00:00-05:00',
+      });
+
+      const resultados = await cerrarPeriodo(clienteOwner, orgId, 8, 2026, owner.id);
+      // Con la tarifa vieja (10000) el total sería 220000 (ver la primera
+      // prueba de este archivo, mismo fixture); con la más reciente
+      // (20000, insertada después) es el doble.
+      expect(resultados[0].resultado.valorPesos.total).toBe(440000);
+    } finally {
+      if (owner) await borrarUsuarioDePrueba(owner.id);
+    }
+  });
 });

@@ -23,6 +23,7 @@ export default function ConfiguracionPage() {
   const [guardando, setGuardando] = useState(false);
 
   async function cargarPolitica() {
+    setError(null);
     const respuesta = await fetch(`/api/organizations/work-policy?orgId=${orgId}`);
     const datos = await respuesta.json().catch(() => null);
     if (!respuesta.ok) {

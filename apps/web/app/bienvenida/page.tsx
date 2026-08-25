@@ -90,7 +90,10 @@ export default function BienvenidaPage() {
 
   async function cerrarSesion() {
     const cliente = crearClienteNavegador();
-    await cliente.auth.signOut();
+    const { error } = await cliente.auth.signOut();
+    if (error) {
+      console.error('Error al cerrar sesión:', error);
+    }
     router.push('/login');
     router.refresh();
   }

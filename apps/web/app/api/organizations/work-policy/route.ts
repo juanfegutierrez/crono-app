@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cuotaMensual } from '@crono/domain';
 import { crearClienteServidor } from '@/lib/supabase/server';
-import { aInstanteColombia, fechaHoyColombia } from '@/lib/colombia-fecha';
+import { aInstanteColombia } from '@/lib/colombia-fecha';
 
 export async function GET(request: Request) {
   const supabase = await crearClienteServidor();
@@ -105,7 +105,7 @@ export async function PUT(request: Request) {
   // El nuevo vigente_desde siempre es hoy, así que el único periodo cerrado
   // que un cambio de política podría corromper (en un futuro recálculo) es
   // el del mes actual — los meses pasados ya cerrados quedan fuera de rango.
-  const [anioHoy, mesHoy] = fechaHoyColombia().split('-').map(Number);
+  const [anioHoy, mesHoy] = vigenteDesde.split('-').map(Number);
   const { data: periodoActual, error: periodoError } = await supabase
     .from('periods')
     .select('estado')
@@ -171,6 +171,9 @@ export async function PUT(request: Request) {
   // vigente_desde = hoy nunca pudo haber influido en un periodo ya cerrado
   // (el guardia de arriba ya lo comprobó para el mes actual, y un mes
   // pasado ya cerrado nunca puede tener vigente_desde = hoy).
+  // (Esto asume que ningún camino de escritura a work_policies pone jamás
+  // un vigente_desde futuro — si alguna vez se corrige la tabla a mano con
+  // una fecha futura, esta rama dejaría de ser exhaustiva.)
   if (politicaVigente.vigente_desde === vigenteDesde) {
     const { data: politicaActualizada, error: updateError } = await supabase
       .from('work_policies')

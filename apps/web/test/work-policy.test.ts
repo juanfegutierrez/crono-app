@@ -67,6 +67,13 @@ async function crearOrgDePrueba(nombre: string): Promise<string> {
   return id;
 }
 
+async function tarifaEsperada(salarioMensual: number): Promise<number> {
+  const { cuotaMensual } = await import('@crono/domain');
+  const { fechaHoyColombia } = await import('../lib/colombia-fecha');
+  const [anioHoy, mesHoy] = fechaHoyColombia().split('-').map(Number);
+  return Math.round((salarioMensual / cuotaMensual(mesHoy, anioHoy)) * 100) / 100;
+}
+
 describe('GET/PUT /api/organizations/work-policy', () => {
   it('un owner cierra la política vigente e inserta una nueva', async () => {
     let owner: UsuarioDePrueba | undefined;
@@ -103,10 +110,12 @@ describe('GET/PUT /api/organizations/work-policy', () => {
       expect(nuevaPolitica.dias_semana).toBe(5);
       expect(nuevaPolitica.descuento_almuerzo).toBe(false);
       expect(nuevaPolitica.vigente_desde).toBe(hoy);
+      const tarifaNueva = await tarifaEsperada(2000000);
+      expect(nuevaPolitica.valor_hora_ordinaria).toBe(tarifaNueva);
 
       const { data: filas } = await servicio
         .from('work_policies')
-        .select('vigente_desde, vigente_hasta, dias_semana')
+        .select('vigente_desde, vigente_hasta, dias_semana, valor_hora_ordinaria')
         .eq('org_id', orgId)
         .order('vigente_desde');
       expect(filas).toHaveLength(2);
@@ -116,6 +125,7 @@ describe('GET/PUT /api/organizations/work-policy', () => {
       expect(filas![1].vigente_desde).toBe(hoy);
       expect(filas![1].vigente_hasta).toBeNull();
       expect(filas![1].dias_semana).toBe(5);
+      expect(filas![1].valor_hora_ordinaria).toBe(tarifaNueva);
 
       const respuestaGetDespues = await GET(peticionGet(orgId));
       const { politica: politicaDespues } = await respuestaGetDespues.json();
@@ -141,7 +151,7 @@ describe('GET/PUT /api/organizations/work-policy', () => {
       const servicio = clienteDeServicio();
       const { data: filas } = await servicio
         .from('work_policies')
-        .select('vigente_desde, vigente_hasta, dias_semana, descuento_almuerzo')
+        .select('vigente_desde, vigente_hasta, dias_semana, descuento_almuerzo, valor_hora_ordinaria')
         .eq('org_id', orgId);
       // La organización arranca con 1 fila (vigente_desde = hoy) y ambas PUT
       // caen el mismo día — nunca se cierra ni se inserta, solo se
@@ -152,6 +162,8 @@ describe('GET/PUT /api/organizations/work-policy', () => {
       expect(filas![0].vigente_hasta).toBeNull();
       expect(filas![0].dias_semana).toBe(5);
       expect(filas![0].descuento_almuerzo).toBe(false);
+      const tarifaSegundaEdicion = await tarifaEsperada(1600000);
+      expect(filas![0].valor_hora_ordinaria).toBe(tarifaSegundaEdicion);
     } finally {
       if (owner) await borrarUsuarioDePrueba(owner.id);
     }
@@ -176,6 +188,8 @@ describe('GET/PUT /api/organizations/work-policy', () => {
       expect(respuesta.status).toBe(200);
       const politica = await respuesta.json();
       expect(politica.dias_semana).toBe(5);
+      const tarifaEsperadaValor = await tarifaEsperada(2000000);
+      expect(politica.valor_hora_ordinaria).toBe(tarifaEsperadaValor);
 
       const { data: filas } = await servicio
         .from('work_policies')
@@ -201,6 +215,13 @@ describe('GET/PUT /api/organizations/work-policy', () => {
       expect(respuesta.status).toBe(400);
 
       const servicio = clienteDeServicio();
+      const tarifaOriginal = await tarifaEsperada(1300000);
+      const { data: filaSinCambios } = await servicio
+        .from('work_policies')
+        .select('valor_hora_ordinaria')
+        .eq('org_id', orgId)
+        .single();
+      expect(filaSinCambios?.valor_hora_ordinaria).toBe(tarifaOriginal);
       const { data: filas } = await servicio.from('work_policies').select('id').eq('org_id', orgId);
       expect(filas).toHaveLength(1);
     } finally {
@@ -255,6 +276,13 @@ describe('GET/PUT /api/organizations/work-policy', () => {
       );
       expect(respuesta.status).toBe(400);
 
+      const tarifaOriginal = await tarifaEsperada(1300000);
+      const { data: filaSinCambios } = await servicio
+        .from('work_policies')
+        .select('valor_hora_ordinaria')
+        .eq('org_id', orgId)
+        .single();
+      expect(filaSinCambios?.valor_hora_ordinaria).toBe(tarifaOriginal);
       const { data: filas } = await servicio.from('work_policies').select('id').eq('org_id', orgId);
       expect(filas).toHaveLength(1);
     } finally {
