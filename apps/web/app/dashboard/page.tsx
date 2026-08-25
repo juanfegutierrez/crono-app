@@ -91,7 +91,8 @@ export default function DashboardPage() {
           <li key={m.org_id}>
             {m.organizations?.nombre} — {m.rol}{' '}
             <a href={`/dashboard/empleados/${m.org_id}`}>Ver empleados</a>{' '}
-            <a href={`/dashboard/periodos/${m.org_id}`}>Ver periodos</a>
+            <a href={`/dashboard/periodos/${m.org_id}`}>Ver periodos</a>{' '}
+            <a href={`/dashboard/configuracion/${m.org_id}`}>Configuración</a>
           </li>
         ))}
       </ul>
