@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { crearClienteNavegador } from '@/lib/supabase/client';
 
 interface Membresia {
   org_id: string;
@@ -73,9 +74,17 @@ export default function DashboardPage() {
     }
   }
 
+  async function cerrarSesion() {
+    const cliente = crearClienteNavegador();
+    await cliente.auth.signOut();
+    router.push('/login');
+    router.refresh();
+  }
+
   return (
     <main>
       <h1>Mis organizaciones</h1>
+      <button onClick={cerrarSesion}>Cerrar sesión</button>
       {error && <p role="alert">{error}</p>}
       <ul>
         {membresias?.map((m) => (

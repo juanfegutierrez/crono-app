@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { fechaHoyColombia, horaColombia } from '@/lib/colombia-fecha';
+import { crearClienteNavegador } from '@/lib/supabase/client';
 
 interface Membresia {
   org_id: string;
@@ -87,9 +88,17 @@ export default function BienvenidaPage() {
     }
   }
 
+  async function cerrarSesion() {
+    const cliente = crearClienteNavegador();
+    await cliente.auth.signOut();
+    router.push('/login');
+    router.refresh();
+  }
+
   return (
     <main>
       <h1>¡Listo!</h1>
+      <button onClick={cerrarSesion}>Cerrar sesión</button>
       {error && <p role="alert">{error}</p>}
       {membresias && (
         <p>
