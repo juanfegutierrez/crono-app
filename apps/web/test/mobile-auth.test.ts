@@ -1,22 +1,43 @@
 import { describe, it, expect, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import { createServerClient } from '@supabase/ssr';
 import { crearUsuarioDePrueba, borrarUsuarioDePrueba, clienteComoUsuario, clienteDeServicio } from './helpers';
 import type { UsuarioDePrueba } from './helpers';
 
-// Estas 3 rutas también soportan el camino de cookies — se deja el mock
-// en su lugar (igual que el resto de la suite) aunque estas pruebas no lo
-// usen, porque next/headers se resuelve al importar las rutas.
 let cookieJar: { name: string; value: string }[] = [];
 vi.mock('next/headers', () => ({
   cookies: async () => ({
     getAll: () => cookieJar,
-    set: () => {},
+    set: (name: string, value: string) => {
+      cookieJar = [...cookieJar.filter((c) => c.name !== name), { name, value }];
+    },
   }),
 }));
 
 const { GET: obtenerMe } = await import('../app/api/me/route');
 const { GET: listarFichajes } = await import('../app/api/time-entries/route');
 const { POST: marcar } = await import('../app/api/time-entries/marcar/route');
+
+const SUPABASE_URL = process.env.SUPABASE_URL!;
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY!;
+
+async function iniciarSesionEnCookieJar(email: string, password: string): Promise<void> {
+  cookieJar = [];
+  const cliente = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    cookies: {
+      getAll: () => cookieJar,
+      setAll: (cookiesToSet) => {
+        cookiesToSet.forEach(({ name, value }) => {
+          cookieJar = [...cookieJar.filter((c) => c.name !== name), { name, value }];
+        });
+      },
+    },
+  });
+  const { error } = await cliente.auth.signInWithPassword({ email, password });
+  if (error) {
+    throw new Error(`No se pudo iniciar sesión en el jar de cookies: ${error.message}`);
+  }
+}
 
 async function crearOrgConEmpleado() {
   const servicio = clienteDeServicio();
@@ -131,5 +152,46 @@ describe('Autenticación móvil (Bearer token)', () => {
       })
     );
     expect(respuestaMarcar.status).toBe(401);
+  });
+
+  it('GET /api/me sigue funcionando con la sesión de cookies (sin Bearer token)', async () => {
+    const { owner, empleadoUsuario, orgId } = await crearOrgConEmpleado();
+    try {
+      await iniciarSesionEnCookieJar(empleadoUsuario.email, empleadoUsuario.password);
+      const respuesta = await obtenerMe(new Request('http://localhost/api/me'));
+      expect(respuesta.status).toBe(200);
+      const datos = await respuesta.json();
+      expect(datos.memberships).toHaveLength(1);
+      expect(datos.memberships[0].org_id).toBe(orgId);
+      expect(datos.memberships[0].rol).toBe('empleado');
+    } finally {
+      await borrarUsuarioDePrueba(owner.id);
+      await borrarUsuarioDePrueba(empleadoUsuario.id);
+    }
+  });
+
+  it('GET /api/time-entries sigue funcionando con la sesión de cookies (sin Bearer token)', async () => {
+    const { owner, empleadoUsuario, orgId, employeeId } = await crearOrgConEmpleado();
+    try {
+      const servicio = clienteDeServicio();
+      await servicio.from('time_entries').insert({
+        org_id: orgId,
+        employee_id: employeeId,
+        fecha: '2026-08-11',
+        ingreso: '2026-08-11T07:00:00-05:00',
+      });
+
+      await iniciarSesionEnCookieJar(empleadoUsuario.email, empleadoUsuario.password);
+      const respuesta = await listarFichajes(
+        new Request(`http://localhost/api/time-entries?orgId=${orgId}&mes=8&anio=2026`)
+      );
+      expect(respuesta.status).toBe(200);
+      const datos = await respuesta.json();
+      expect(datos.entries).toHaveLength(1);
+      expect(datos.entries[0].fecha).toBe('2026-08-11');
+    } finally {
+      await borrarUsuarioDePrueba(owner.id);
+      await borrarUsuarioDePrueba(empleadoUsuario.id);
+    }
   });
 });
