@@ -194,4 +194,27 @@ describe('Autenticación móvil (Bearer token)', () => {
       await borrarUsuarioDePrueba(empleadoUsuario.id);
     }
   });
+
+  it('el esquema "bearer" en minúsculas también funciona (RFC 7235: sin distinguir mayúsculas)', async () => {
+    const { owner, empleadoUsuario, orgId } = await crearOrgConEmpleado();
+    try {
+      const token = await tokenDe(empleadoUsuario);
+      const headers = new Headers();
+      headers.set('Authorization', `bearer ${token}`);
+      const respuesta = await obtenerMe(new Request('http://localhost/api/me', { headers }));
+      expect(respuesta.status).toBe(200);
+      const datos = await respuesta.json();
+      expect(datos.memberships[0].org_id).toBe(orgId);
+    } finally {
+      await borrarUsuarioDePrueba(owner.id);
+      await borrarUsuarioDePrueba(empleadoUsuario.id);
+    }
+  });
+
+  it('un header Authorization mal formado (sin "Bearer") cae al camino de cookies y recibe 401 sin sesión', async () => {
+    const headers = new Headers();
+    headers.set('Authorization', 'Token abc123');
+    const respuesta = await obtenerMe(new Request('http://localhost/api/me', { headers }));
+    expect(respuesta.status).toBe(401);
+  });
 });
