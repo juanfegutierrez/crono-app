@@ -69,7 +69,7 @@ apps/android/                                          (proyecto Gradle independ
 
 ---
 
-### Tarea 1: Andamiaje del proyecto Gradle/Kotlin/Compose y verificación real de build
+### Task 1: Andamiaje del proyecto Gradle/Kotlin/Compose y verificación real de build
 
 Esta tarea existe para absorber TODO el riesgo de versiones (Gradle/AGP/Kotlin/Compose/supabase-kt/Ktor) en un solo lugar, antes de escribir ninguna pantalla. Declara de una vez todas las dependencias que el resto del plan va a usar — así un problema de resolución de dependencias aparece aquí, no a mitad de la Tarea 3.
 
@@ -421,7 +421,7 @@ git commit -m "feat(android): andamiaje del proyecto Gradle/Kotlin/Compose con b
 
 ---
 
-### Tarea 2: Login con supabase-kt y almacenamiento de sesión
+### Task 2: Login con supabase-kt y almacenamiento de sesión
 
 **Files:**
 - Create: `apps/android/app/src/main/java/com/crono/app/data/SupabaseClientProvider.kt`
@@ -723,7 +723,7 @@ git commit -m "feat(android): login con supabase-kt y almacenamiento del token e
 
 ---
 
-### Tarea 3: Cliente de la API de Crono (Ktor) y modelos de datos
+### Task 3: Cliente de la API de Crono (Ktor) y modelos de datos
 
 **Files:**
 - Create: `apps/android/app/src/main/java/com/crono/app/data/ApiModels.kt`
@@ -960,7 +960,7 @@ git commit -m "feat(android): cliente HTTP de la API de Crono con pruebas de par
 
 ---
 
-### Tarea 4: Pantalla de fichaje, navegación completa y README
+### Task 4: Pantalla de fichaje, navegación completa y README
 
 **Files:**
 - Create: `apps/android/app/src/main/java/com/crono/app/data/FechaColombia.kt`
@@ -1414,7 +1414,7 @@ git commit -m "feat(android): pantalla de fichaje, navegacion completa y README"
 
 ---
 
-### Tarea 5: Verificación manual end-to-end (interactiva con el usuario — no se despacha a un subagente)
+### Task 5: Verificación manual end-to-end (interactiva con el usuario — no se despacha a un subagente)
 
 **Por qué esta tarea es distinta a las demás:** necesita las contraseñas reales de dos cuentas de prueba que solo el usuario conoce (un subagente no puede iniciar sesión real por su cuenta), y necesita confirmación visual real de lo que aparece en la pantalla del emulador — igual que la verificación manual final de los planes anteriores (fichaje-cierre-periodo, cuenta-y-política-salarial). Esta tarea la ejecuta la sesión controladora (yo) guiando al usuario paso a paso, no un subagente independiente.
 
