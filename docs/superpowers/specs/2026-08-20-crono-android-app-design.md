@@ -182,7 +182,7 @@ Heredadas del spec original, sin resolver aún, y que no bloquean el trabajo de 
 3. **Marca y dominio definitivos** — "Crono" es nombre de trabajo.
 4. **Rigor del ciclo de aprobación** — cuánta ceremonia (borrador→enviado→aprobado→cerrado) desde el arranque vs. ir agregando fricción con el tiempo.
 5. **El análisis con IA** — si se reintroduce como diferenciador de un plan superior más adelante.
-6. **Verificación legal de `labor_rates`** — confirmar la tabla de recargos de §5 contra el texto oficial de la Ley 2466 de 2025 (Gestor Normativo) o con un contador/abogado laboralista antes del primer cliente con turnos nocturnos o de fin de semana. No bloquea F0 (se construye con los valores de §5), pero sí bloquea vender a ese tipo de cliente.
+6. ~~**Verificación legal de `labor_rates`**~~ — **Resuelto 2026-08-25.** Se confirmó contra el texto oficial en el Gestor Normativo de Función Pública (`funcionpublica.gov.co/eva/gestornormativo/norma.php?i=260676`): la jornada nocturna 7:00pm-6:00am rige desde el 25 dic 2025 (art. 10, seis meses tras la sanción del 25 jun 2025) y el recargo dominical/festivo sube 75%→80% (1 jul 2025)→90% (1 jul 2026)→100% (1 jul 2027) (art. 14) — coincide exactamente con lo ya codificado en `packages/domain/src/labor-rates.ts`. La ley no fija un solo número para los recargos combinados (nocturno+dominical, extra+dominical); el código los suma por separado sobre la hora ordinaria, la interpretación estándar de la doctrina cuando coinciden dos condiciones — esto se documenta en el comentario del archivo, no es un vacío de la verificación. Ya no bloquea vender a un cliente con turnos nocturnos o de fin de semana.
 
 ## 9. Próximo paso
 

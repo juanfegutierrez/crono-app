@@ -1,10 +1,18 @@
 import type { TasaLaboral } from './types';
 
 // Fuentes: Ley 2466 de 2025 (reforma laboral), que modifica los artículos
-// 160, 161 y 168 del Código Sustantivo del Trabajo. Verificado ago 2026 vía
-// actualicese.com, gerencie.com y buk.co — pendiente confirmar contra el
-// texto oficial en el Gestor Normativo de Función Pública antes de vender a
-// un cliente con turnos nocturnos o de fin de semana (ver spec §8.6).
+// 160, 161 y 168 del Código Sustantivo del Trabajo. Verificado ago 2026
+// contra el texto oficial vía el Gestor Normativo de Función Pública
+// (funcionpublica.gov.co/eva/gestornormativo/norma.php?i=260676) — confirma
+// jornada nocturna 7:00pm-6:00am desde el 25 dic 2025 (art. 10, seis meses
+// tras la sanción del 25 jun 2025) y recargo dominical/festivo 75%→80%
+// (1 jul 2025)→90% (1 jul 2026)→100% (1 jul 2027) (art. 14), coincidiendo
+// exactamente con las fechas y porcentajes ya codificados abajo. El único
+// dato que la ley NO fija como un solo número es la combinación de recargos
+// (nocturno+dominical, extra+dominical) — se calculan sumando cada recargo
+// aplicable sobre la hora ordinaria, la interpretación estándar de la
+// doctrina laboral colombiana cuando coinciden dos condiciones, no una cifra
+// que el texto de la ley enuncie aparte.
 //
 // CONVENCIÓN: cada *Pct es un recargo/adicional sobre la hora ordinaria, no
 // un reemplazo. El pago total de una hora en esa categoría es
