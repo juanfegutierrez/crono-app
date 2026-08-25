@@ -43,6 +43,9 @@ export default function LoginPage() {
         <button type="submit">Entrar</button>
       </form>
       {error && <p role="alert">{error}</p>}
+      <p>
+        <a href="/olvide-contrasena">¿Olvidaste tu contraseña?</a>
+      </p>
     </main>
   );
 }
