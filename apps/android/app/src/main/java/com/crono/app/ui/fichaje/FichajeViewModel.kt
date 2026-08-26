@@ -50,15 +50,22 @@ class FichajeViewModel(application: Application) : AndroidViewModel(application)
                     _estado.value = EstadoFichaje.NoAutorizado(me.mensaje)
                 }
                 is ApiResult.Exito -> {
-                    val membresia = me.datos.memberships.firstOrNull()
-                    if (membresia == null) {
+                    val memberships = me.datos.memberships
+                    if (memberships.isEmpty()) {
                         _estado.value = EstadoFichaje.NoAutorizado("Tu cuenta no pertenece a ninguna organización")
                         return@launch
                     }
-                    if (membresia.rol != "empleado") {
-                        _estado.value = EstadoFichaje.SoloWeb(membresia.rol)
+                    // Misma regla que ya usa apps/web/app/bienvenida/page.tsx: si CUALQUIER
+                    // membresía es owner/admin, se remite a la web — nunca se decide solo con
+                    // la primera membresía (un empleado con otra membresía de gestor en otra
+                    // organización no debe quedar bloqueado erróneamente, ni al revés quedar
+                    // habilitado en Android cuando en la web lo mandan a /dashboard).
+                    val gestor = memberships.firstOrNull { it.rol == "owner" || it.rol == "admin" }
+                    if (gestor != null) {
+                        _estado.value = EstadoFichaje.SoloWeb(gestor.rol)
                         return@launch
                     }
+                    val membresia = memberships.first()
                     orgId = membresia.org_id
                     cargarFichajeDeHoy(membresia.organizations?.nombre ?: "tu organización")
                 }
