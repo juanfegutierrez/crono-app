@@ -18,6 +18,24 @@ Abre la carpeta `apps/android/` directamente en Android Studio — **no**
 la raíz del repo. Este proyecto Gradle es independiente del workspace de
 pnpm (ver estructura de carpetas en el diseño original, §5).
 
+## `local.properties` (hace falta antes del primer build por línea de comandos)
+
+Gradle necesita saber dónde está el SDK de Android, y eso vive en
+`apps/android/local.properties`, que **no se versiona** (la ruta cambia
+en cada máquina). Android Studio lo genera solo al abrir el proyecto;
+si vas a compilar desde la terminal sin haberlo abierto antes, el build
+falla con `SDK location not found` hasta que lo crees a mano:
+
+```bash
+echo "sdk.dir=$(cygpath -m "$LOCALAPPDATA/Android/Sdk")" > local.properties
+```
+
+En Windows, créalo con un editor que guarde **sin BOM** (o con el `echo`
+de arriba desde Git Bash). `Set-Content -Encoding utf8` de PowerShell 5.1
+escribe un BOM al inicio, y Java lo lee como parte del nombre de la
+primera propiedad — el build sigue fallando con el mismo
+`SDK location not found` aunque el archivo se vea correcto.
+
 ## Correr contra el backend local
 
 La app apunta por defecto a `http://10.0.2.2:3000` (`CRONO_BASE_URL` en
