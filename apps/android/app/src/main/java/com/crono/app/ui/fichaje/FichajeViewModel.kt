@@ -13,11 +13,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 sealed interface EstadoFichaje {
     data object Cargando : EstadoFichaje
     data class NoAutorizado(val mensaje: String) : EstadoFichaje
     data class SoloWeb(val rol: String) : EstadoFichaje
+    data class ErrorCarga(val mensaje: String) : EstadoFichaje
     data class Listo(
         val organizacion: String,
         val fichajeHoy: Fichaje?,
@@ -46,7 +48,13 @@ class FichajeViewModel(application: Application) : AndroidViewModel(application)
 
             when (val me = api.obtenerMe(tokenActual)) {
                 is ApiResult.Fallo -> {
-                    sesionStore.borrarToken()
+                    // Solo un 401 significa "el token ya no sirve" — un 400 transitorio
+                    // (p. ej. si la consulta de memberships en /api/me falla) no debe
+                    // forzar un re-login completo, porque no hay refresh token y eso
+                    // alimenta el rate limit de Supabase Auth.
+                    if (me.estado == 401) {
+                        sesionStore.borrarToken()
+                    }
                     _estado.value = EstadoFichaje.NoAutorizado(me.mensaje)
                 }
                 is ApiResult.Exito -> {
@@ -76,12 +84,19 @@ class FichajeViewModel(application: Application) : AndroidViewModel(application)
     private suspend fun cargarFichajeDeHoy(nombreOrganizacion: String) {
         val tokenActual = token ?: return
         val orgActual = orgId ?: return
-        val (mes, anio) = mesYAnioColombia()
-        val hoy = fechaHoyColombia()
+        // Un solo Instant.now() para ambos cálculos: si se tomaran por separado,
+        // un cruce de medianoche entre las dos líneas podría hacer que el mes/año
+        // y el "hoy" queden en días distintos.
+        val ahora = Instant.now()
+        val (mes, anio) = mesYAnioColombia(ahora)
+        val hoy = fechaHoyColombia(ahora)
 
         when (val entries = api.listarFichajes(tokenActual, orgActual, mes, anio)) {
             is ApiResult.Fallo -> {
-                _estado.value = EstadoFichaje.Listo(nombreOrganizacion, fichajeHoy = null, error = entries.mensaje)
+                // No emitir un Listo(fichajeHoy = null) falso: la pantalla lo leería
+                // como "todavía no marcó ingreso" y habilitaría el botón para un
+                // empleado que ya fichó, aunque el servidor rechace el duplicado.
+                _estado.value = EstadoFichaje.ErrorCarga(entries.mensaje)
             }
             is ApiResult.Exito -> {
                 val fichajeHoy = entries.datos.entries.find { it.fecha == hoy }
@@ -102,7 +117,15 @@ class FichajeViewModel(application: Application) : AndroidViewModel(application)
                 is ApiResult.Fallo -> {
                     val estadoActual = _estado.value
                     if (estadoActual is EstadoFichaje.Listo) {
-                        _estado.value = estadoActual.copy(marcando = false, error = resultado.mensaje)
+                        // Un 401 en /marcar es el camino documentado de expiración de
+                        // token: hay que sacar al empleado a NoAutorizado (que ya ofrece
+                        // "Volver a ingresar"), no dejarlo varado con un error inline sin
+                        // salida.
+                        _estado.value = if (resultado.estado == 401) {
+                            EstadoFichaje.NoAutorizado(resultado.mensaje)
+                        } else {
+                            estadoActual.copy(marcando = false, error = resultado.mensaje)
+                        }
                     }
                 }
                 is ApiResult.Exito -> {

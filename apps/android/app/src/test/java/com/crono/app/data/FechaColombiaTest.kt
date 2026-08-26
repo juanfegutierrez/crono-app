@@ -26,13 +26,33 @@ class FechaColombiaTest {
     }
 
     @Test
-    fun `horaColombia formatea un instante conocido en HH-mm de Colombia`() {
-        // 2026-08-25T13:00:00.000Z son las 08:00 en Colombia (UTC-5).
+    fun `horaColombia formatea el shape real que devuelve PostgREST con offset explicito`() {
+        // PostgREST serializa timestamptz con offset explícito, no con "Z"
+        // (ver supabase/migrations/20260821090006_time_entries.sql +
+        // NextResponse.json en apps/web). 2026-08-25T13:00:00.123456+00:00
+        // son las 08:00 en Colombia (UTC-5). Instant.parse() (ISO_INSTANT)
+        // lanza DateTimeParseException con este shape en OpenJDK 8/11 —
+        // exactamente la base de java.time en Android API 26-33 — porque el
+        // soporte de offset explícito en ISO_INSTANT llegó recién en JDK 12.
+        assertEquals("08:00", horaColombia("2026-08-25T13:00:00.123456+00:00"))
+    }
+
+    @Test
+    fun `horaColombia tambien acepta el shape con Z literal`() {
+        // 2026-08-25T13:00:00.000Z son las 08:00 en Colombia (UTC-5). Ningún
+        // caller real de esta app produce este shape (ver test anterior),
+        // pero OffsetDateTime.parse() lo acepta igual — se prueba para que
+        // quede claro que ambos shapes funcionan, no solo el que faltaba.
         assertEquals("08:00", horaColombia("2026-08-25T13:00:00.000Z"))
     }
 
     @Test
     fun `horaColombia devuelve guiones cuando el instante es null`() {
         assertEquals("--:--", horaColombia(null))
+    }
+
+    @Test
+    fun `horaColombia devuelve guiones en vez de lanzar cuando el string es invalido`() {
+        assertEquals("--:--", horaColombia("no-es-una-fecha"))
     }
 }

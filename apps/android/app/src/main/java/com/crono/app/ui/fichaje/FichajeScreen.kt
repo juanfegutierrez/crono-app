@@ -50,17 +50,35 @@ fun FichajeScreen(viewModel: FichajeViewModel = viewModel(), alCerrarSesion: () 
             }
         }
         is EstadoFichaje.SoloWeb -> {
+            val rolLegible = when (estadoActual.rol) {
+                "owner" -> "dueño"
+                "admin" -> "administrador"
+                else -> estadoActual.rol
+            }
             Column(
                 modifier = Modifier.fillMaxSize().padding(24.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Tu cuenta (${estadoActual.rol}) administra la organización.")
+                Text("Tu cuenta ($rolLegible) administra la organización.")
                 Spacer(modifier = Modifier.height(8.dp))
                 Text("Usa la web de Crono para ver calendarios y aprobar fichajes.")
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(onClick = { viewModel.cerrarSesion(alCerrarSesion) }) {
                     Text("Cerrar sesión")
+                }
+            }
+        }
+        is EstadoFichaje.ErrorCarga -> {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(estadoActual.mensaje, color = MaterialTheme.colorScheme.error)
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(onClick = { viewModel.cargar() }) {
+                    Text("Reintentar")
                 }
             }
         }

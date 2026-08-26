@@ -31,8 +31,13 @@ Antes de correr la app en el emulador:
    contra `10.0.2.2` — ese alias solo existe dentro del emulador).
 
 Para apuntar a un backend desplegado (Vercel), cambiar `CRONO_BASE_URL`
-a la URL real (HTTPS) — con HTTPS no hace falta el permiso de tráfico
-sin cifrar que hoy tiene la app solo para las pruebas locales por HTTP.
+a la URL real (HTTPS). Ojo: pasar a HTTPS **no** desactiva por sí solo
+el permiso de tráfico sin cifrar (`usesCleartextTraffic`) que hoy tiene
+la app para las pruebas locales por HTTP — ese flag sigue siendo
+permisivo hasta que alguien lo quite explícitamente del manifest. Antes
+de publicar cualquier build real hay que **eliminar** ese permiso (ver
+nota de "Antes de un release real" más abajo), no asumir que dejar de
+usar HTTP alcanza.
 
 ## Qué NO tiene todavía (a propósito)
 
@@ -42,10 +47,12 @@ sin cifrar que hoy tiene la app solo para las pruebas locales por HTTP.
   actualizado, §6).
 - **Renovación de sesión.** El token de acceso se guarda una vez al
   iniciar sesión y no se renueva — cuando expire (una hora, por defecto
-  de Supabase), la próxima llamada a la API devolverá 401 y hay que
-  volver a iniciar sesión. Aceptable para un primer recorrido probado
-  con usuarios reales; renovación automática queda para cuando el uso
-  real lo pida.
+  de Supabase), la próxima llamada a la API devolverá 401. La app ya
+  detecta ese 401 y lleva al empleado de vuelta a la pantalla de login
+  (botón "Volver a ingresar"), así que la sesión expirada tiene una
+  salida clara aunque no haya renovación automática. Aceptable para un
+  primer recorrido probado con usuarios reales; renovación automática
+  queda para cuando el uso real lo pida.
 - **Recuperar contraseña dentro de la app.** Se remite a la web (ver
   diseño actualizado, §5) — no hay flujo nativo de "olvidé mi
   contraseña".
@@ -61,3 +68,20 @@ sin cifrar que hoy tiene la app solo para las pruebas locales por HTTP.
 ```
 ./gradlew testDebugUnitTest
 ```
+
+## Antes de un release real
+
+Hoy `CRONO_BASE_URL` es una constante fija en el código y
+`usesCleartextTraffic="true"` está en el manifest principal (sin
+separar por build type) — esto fue diferido a propósito mientras la
+app solo se prueba contra el backend local. Antes de publicar cualquier
+build real hace falta:
+
+- Mover `CRONO_BASE_URL` a un `buildConfigField` distinto por build type
+  (debug → `http://10.0.2.2:3000`, release → la URL HTTPS real).
+- Mover el permiso de tráfico sin cifrar a un manifest **solo de
+  debug** (`src/debug/AndroidManifest.xml`), para que el build de
+  release nunca lo incluya.
+
+Ninguno de los dos está hecho todavía — es trabajo pendiente antes de
+cualquier build de producción, no una tarea ya completada.
