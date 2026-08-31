@@ -30,7 +30,11 @@ export default function DashboardPage() {
       return;
     }
     const lista: Membresia[] = datos?.memberships ?? [];
-    const esGestor = lista.some((m) => m.rol === 'owner' || m.rol === 'admin');
+    // Cero membresías es una cuenta recién creada (p. ej. por la primera vez
+    // que se aprovisiona un dueño a mano en Supabase): déjala aquí para que
+    // cree su primera organización, en vez de mandarla a /bienvenida, que es
+    // para empleados y no tiene ninguna salida si no hay ninguna membresía.
+    const esGestor = lista.length === 0 || lista.some((m) => m.rol === 'owner' || m.rol === 'admin');
     if (!esGestor) {
       router.push('/bienvenida');
       return;
